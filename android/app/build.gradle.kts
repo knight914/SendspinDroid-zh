@@ -74,11 +74,11 @@ android {
         // Ranges: MAJOR 0-9999, MINOR 0-99, PATCH 0-99
         // Example: 2.0.0 = 20000, 2.1.3 = 20103, 10.5.22 = 100522
         // Beta releases: increment by 1 from base (20001 = Beta2, 20002 = Beta3, etc.)
-        versionCode = 20031
+        versionCode = 20032
 
         // versionName: User-visible version string
         // Follows semantic versioning (major.minor.patch[-prerelease])
-        versionName = "2.0.1-zh.5"
+        versionName = "2.0.1-zh.6"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -116,6 +116,16 @@ android {
             if (hasDebugKeystore) {
                 signingConfig = signingConfigs.getByName("release")
             }
+        }
+
+        // X08E Android 9: retain the tested unminified dependency set and signer,
+        // but do not request an ART JDWP thread. No runtime/protocol code changes.
+        create("nondebug") {
+            initWith(getByName("debug"))
+            isDebuggable = false
+            isMinifyEnabled = false
+            isShrinkResources = false
+            matchingFallbacks += listOf("debug")
         }
 
         // Debug build type is implicit with default settings
