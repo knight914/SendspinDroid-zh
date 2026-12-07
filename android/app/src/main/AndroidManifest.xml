@@ -1,0 +1,274 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    AndroidManifest.xml - Application configuration and permissions
+    Defines app components, permissions, and device compatibility
+    Note: package attribute replaced by namespace in build.gradle.kts (AGP 7.0+)
+-->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!--
+        PERMISSIONS:
+        Permissions must be declared here and requested at runtime (for dangerous permissions).
+        All permissions below are "normal" level and granted automatically at install time.
+    -->
+
+    <!-- INTERNET: Required for network communication with audio servers
+         Permission level: Normal (auto-granted)
+         Used by: WebSocket client, HTTP requests, audio streaming -->
+    <uses-permission android:name="android.permission.INTERNET" />
+
+    <!-- ACCESS_NETWORK_STATE: Query network connectivity status
+         Permission level: Normal (auto-granted)
+         Used by: Check if WiFi/cellular is available before attempting connection
+         Allows: Detect network type, check if connected to internet -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+
+    <!-- ACCESS_WIFI_STATE: Query WiFi state and info
+         Permission level: Normal (auto-granted)
+         Used by: Get WiFi network details, check if connected to WiFi
+         Note: Does not allow toggling WiFi on/off -->
+    <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
+
+    <!-- CHANGE_WIFI_MULTICAST_STATE: Enable multicast packet reception
+         Permission level: Normal (auto-granted)
+         CRITICAL FOR: mDNS/Zeroconf server discovery
+         Used by: WifiManager.MulticastLock in MainActivity
+         Note: Multicast is disabled by default to save battery
+         Android filters multicast packets unless this lock is held -->
+    <uses-permission android:name="android.permission.CHANGE_WIFI_MULTICAST_STATE" />
+
+    <!-- FOREGROUND_SERVICE: Required for background playback service
+         Permission level: Normal (auto-granted)
+         Used by: Media playback service to continue playing when app is backgrounded -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+
+    <!-- FOREGROUND_SERVICE_MEDIA_PLAYBACK: Specific foreground service type for media
+         Permission level: Normal (auto-granted)
+         Required on API 34+ for media playback foreground services
+         Used by: MediaSessionService for background audio playback -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
+
+    <!-- POST_NOTIFICATIONS: Display playback notification (required on API 33+)
+         Permission level: Dangerous (requires runtime permission request on API 33+)
+         Used by: Display media playback controls in notification area -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
+    <!-- WAKE_LOCK: Prevent CPU sleep during playback
+         Permission level: Normal (auto-granted)
+         Used by: Keep audio playback running when screen is off -->
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
+
+    <!-- REQUEST_IGNORE_BATTERY_OPTIMIZATIONS: Request exemption from Doze battery optimization
+         Permission level: Normal (auto-granted)
+         Used by: High Power Mode to prompt user to exempt app from battery restrictions
+         Note: Only prompted when user enables High Power Mode (always-on devices)
+         Google Play policy: Allowed for media playback apps -->
+    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
+
+    <!-- RECEIVE_BOOT_COMPLETED: Start PlaybackService on device boot
+         Permission level: Normal (auto-granted)
+         Used by: BootReceiver to auto-connect to default server on boot
+         Note: Only active when user enables "Auto-start on boot" in settings -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+
+    <!-- Package visibility: lets Settings see which apps take a text share.
+         On a TV the only one may be a stub, and then Report a problem and
+         Export Debug Logs are hidden. -->
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.SEND" />
+            <data android:mimeType="text/plain" />
+        </intent>
+    </queries>
+
+    <!--
+        Application Configuration:
+        - allowBackup: Enable automatic backup to Google Drive (default: true)
+        - icon: Standard launcher icon (square, all densities, supports adaptive icons on API 26+)
+        - label: App name shown in launcher and settings (using string resource for localization)
+        - roundIcon: Circular icon for devices that use round icons (API 25+)
+        - supportsRtl: Support right-to-left languages (Arabic, Hebrew, etc.)
+        - theme: Default theme for all activities (Material Components with DayNight)
+
+        - fullBackupContent / dataExtractionRules: keep the secrets store out of
+          backup and device transfer (Android 11 and lower / Android 12 and
+          higher). Its keys live in this device's Keystore, so a copy restored
+          elsewhere cannot be read.
+    -->
+    <application
+        android:name=".SendSpinApp"
+        android:allowBackup="true"
+        android:fullBackupContent="@xml/backup_rules"
+        android:dataExtractionRules="@xml/data_extraction_rules"
+        android:banner="@drawable/banner_tv"
+        android:icon="@mipmap/ic_launcher"
+        android:label="@string/app_name"
+        android:networkSecurityConfig="@xml/network_security_config"
+        android:roundIcon="@mipmap/ic_launcher_round"
+        android:supportsRtl="true"
+        android:theme="@style/Theme.SendSpinDroid">
+
+        <!--
+            Android Auto Support
+            Declares this app as a media app that can be used with Android Auto.
+            Android Auto will automatically discover and display this app.
+        -->
+        <meta-data
+            android:name="com.google.android.gms.car.application"
+            android:resource="@xml/automotive_app_desc"/>
+
+        <!-- Android Auto attribution icon (tintable, shown in app info) -->
+        <meta-data
+            android:name="androidx.car.app.TintableAttributionIcon"
+            android:resource="@drawable/ic_auto_attribution"/>
+
+        <!--
+            TODO for v2: Add application-level configurations:
+            - android:usesCleartextTraffic="false" (enforce HTTPS, currently needed for local servers)
+        -->
+
+        <!-- MainActivity: Primary activity and app entry point
+             - exported: Allow external apps to launch (required for MAIN/LAUNCHER intent-filter)
+             - Security: Only export activities that should be accessible externally
+             - configChanges: Handle rotation manually to prevent Activity recreation
+               which triggers false network change detection and disconnects
+             - windowSoftInputMode: adjustPan keeps focused input visible when keyboard opens -->
+        <activity
+            android:name=".MainActivity"
+            android:exported="true"
+            android:launchMode="singleTop"
+            android:configChanges="orientation|screenSize|screenLayout"
+            android:windowSoftInputMode="adjustPan">
+
+            <!-- intent-filter: Defines how this activity can be started
+                 This combination makes MainActivity the app's launcher icon -->
+            <intent-filter>
+                <!-- MAIN: This is a main entry point (no data needed to launch) -->
+                <action android:name="android.intent.action.MAIN" />
+
+                <!-- LAUNCHER: Show this activity in the app launcher -->
+                <category android:name="android.intent.category.LAUNCHER" />
+
+                <!-- LEANBACK_LAUNCHER: Show this activity in Android TV launcher -->
+                <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
+            </intent-filter>
+
+            <!--
+                TODO for v2: Consider activity-level configurations:
+                - android:screenOrientation="portrait" (lock orientation)
+                - android:configChanges (handle config changes manually)
+                - android:launchMode (control task/back stack behavior)
+                - android:windowSoftInputMode (keyboard behavior)
+            -->
+        </activity>
+
+        <!-- SettingsActivity: User preferences screen
+             - parentActivityName: Enable up navigation to MainActivity -->
+        <activity
+            android:name=".SettingsActivity"
+            android:exported="false"
+            android:parentActivityName=".MainActivity">
+            <meta-data
+                android:name="android.support.PARENT_ACTIVITY"
+                android:value=".MainActivity" />
+        </activity>
+
+        <!-- AddServerWizardActivity: Full-screen wizard for adding/editing servers
+             - windowSoftInputMode: adjustResize ensures navigation buttons stay visible
+               above the keyboard, solving the primary UX issue with the old dialog
+             - parentActivityName: Enable up navigation to MainActivity -->
+        <activity
+            android:name=".ui.server.AddServerWizardActivity"
+            android:exported="false"
+            android:theme="@style/Theme.SendSpinDroid"
+            android:windowSoftInputMode="adjustResize"
+            android:parentActivityName=".MainActivity">
+            <meta-data
+                android:name="android.support.PARENT_ACTIVITY"
+                android:value=".MainActivity" />
+        </activity>
+
+        <!--
+            PlaybackService: Background audio playback service with Android Auto support
+            - foregroundServiceType: Required on API 29+ to specify service purpose
+            - exported: Must be true for MediaBrowserService to allow connections from
+              Android Auto, Google Assistant, Bluetooth, and other system media controllers
+            - Security: MediaSession handles authentication via session tokens;
+              the onConnect callback can validate caller packages if needed
+            - intent-filter: Declares this as a MediaLibraryService for system integration
+              and Android Auto browse tree support
+        -->
+        <service
+            android:name=".playback.PlaybackService"
+            android:foregroundServiceType="mediaPlayback"
+            android:exported="true">
+            <intent-filter>
+                <!-- MediaLibraryService action for Media3 integration (Android Auto browse tree) -->
+                <action android:name="androidx.media3.session.MediaLibraryService" />
+                <!-- Backward compatibility with older MediaBrowserService clients -->
+                <action android:name="android.media.browse.MediaBrowserService" />
+            </intent-filter>
+        </service>
+
+        <!--
+            MediaButtonReceiver: Handles media button events (headset, Bluetooth)
+            - Forwards media button intents to the MediaSessionService
+            - Required for proper media button handling on all Android versions
+        -->
+        <receiver
+            android:name="androidx.media3.session.MediaButtonReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MEDIA_BUTTON" />
+            </intent-filter>
+        </receiver>
+
+        <!--
+            BootReceiver: Auto-start PlaybackService on device boot
+            - Only active when user enables "Auto-start on boot" in settings
+            - Connects to the configured default server without launching UI
+            - Handles BOOT_COMPLETED only, which only the system can send
+        -->
+        <receiver
+            android:name=".BootReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+            </intent-filter>
+        </receiver>
+
+        <!--
+            FileProvider: Secure file sharing for debug logs
+            - Allows sharing log files via Android's share intent
+            - Only exposes debug_logs subdirectory in cache
+        -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.fileprovider"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/file_paths" />
+        </provider>
+    </application>
+
+    <!--
+        TODO for v2: Add feature declarations for Google Play filtering:
+        <uses-feature android:name="android.hardware.wifi" android:required="true" />
+        <uses-feature android:name="android.software.leanback" android:required="false" /> (for Android TV)
+    -->
+
+    <!-- AUDIO OUTPUT: Required for Android Auto app discovery
+         Permission level: Feature declaration (not a permission)
+         Required by: Android Auto to recognize this as a media app
+         Note: required="false" allows app to work on phones without speakers -->
+    <uses-feature android:name="android.hardware.audio.output" android:required="false" />
+
+    <!-- Android TV Support
+         Leanback: Required for TV launcher visibility, but not required to install on phones
+         Touchscreen: Not required allows app to work on TV devices without touchscreen -->
+    <uses-feature android:name="android.software.leanback" android:required="false" />
+    <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
+
+</manifest>

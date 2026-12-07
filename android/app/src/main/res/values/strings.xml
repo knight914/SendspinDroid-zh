@@ -1,0 +1,383 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">SendSpin Player</string>
+    <string name="device_volume">Device Volume</string>
+    <string name="device_volume_muted">Device Volume - Muted</string>
+    <string name="track_position">Track position</string>
+    <string name="group_label">Group: %s</string>
+    <string name="album_artist_label">Album artist: %s</string>
+    <string name="connected">Connected</string>
+    <string name="server_address">Server Address</string>
+    <string name="album_art">Album artwork</string>
+    <string name="artist_photo">Artist photo</string>
+    <string name="now_playing">Now Playing</string>
+    <string name="not_playing">Not Playing</string>
+    <string name="connecting">Connecting…</string>
+
+    <!-- Accessibility strings -->
+    <string name="accessibility_play_button">Play button</string>
+    <string name="accessibility_pause_button">Pause button</string>
+    <string name="accessibility_previous_button">Previous track button</string>
+    <string name="accessibility_next_button">Next track button</string>
+    <string name="accessibility_switch_group_button">Switch to next playback group</string>
+    <string name="accessibility_mute_button">Mute</string>
+
+    <!-- Error messages -->
+    <string name="error_discovery">Failed to discover servers.</string>
+    <string name="error_service_not_connected">Service not connected</string>
+    <string name="error_discovery_start">Failed to start discovery</string>
+
+    <!-- Snackbar actions -->
+    <string name="action_retry">Retry</string>
+
+    <!-- Menu actions -->
+    <string name="action_switch_server">Switch Server</string>
+    <string name="action_edit_server">Edit Server</string>
+    <string name="action_app_settings">App Settings</string>
+    <string name="action_exit_app">Exit App</string>
+    <!-- TV side menu: the entry for the server list -->
+    <string name="tv_menu_servers">Servers</string>
+
+    <!-- Success messages -->
+    <string name="server_added">Server added: %s</string>
+
+    <!-- Auto-discovery flow -->
+    <string name="search_again">Search Again</string>
+
+    <!-- Onboarding -->
+    <string name="onboarding_title">Welcome to SendSpin Player</string>
+    <string name="onboarding_message">Plays audio from a SendSpin or Music Assistant server, in sync with your other speakers.\n\nServers on your network will find this player by the name below. You can change it later in Settings.</string>
+    <string name="onboarding_continue">Continue</string>
+
+    <!-- Stats for Nerds -->
+    <string name="stats_title">Stats for Nerds</string>
+    <string name="stats_section_sync">SYNC</string>
+    <string name="stats_section_clock">CLOCK</string>
+    <string name="stats_section_correction">CORRECTION</string>
+    <string name="stats_section_protocol">PROTOCOL</string>
+    <string name="stats_section_reconnects">RECONNECTS</string>
+    <string name="stats_summary_not_connected">Not connected</string>
+    <string name="stats_summary_settling">Settling</string>
+    <string name="stats_summary_in_sync">In sync</string>
+    <string name="stats_summary_correcting">In sync, correcting</string>
+    <string name="stats_summary_out_of_sync">Out of sync</string>
+    <string name="stats_playback_playing">Playing</string>
+    <string name="stats_playback_waiting">Waiting to start</string>
+    <string name="stats_playback_reanchoring">Re-anchoring</string>
+    <string name="stats_playback_idle">Idle</string>
+    <string name="stats_sync_error_smoothed">Sync error</string>
+    <string name="stats_sync_error_raw">Last reading</string>
+    <string name="stats_start_aligned">Start aligned to output</string>
+    <string name="stats_settling">Settling</string>
+    <string name="stats_manual_offset">Manual offset</string>
+    <string name="stats_sync_note">Positive is late. Left alone within +/-0.10 ms, nudged back outside it, resynced in one step past 50 ms.</string>
+    <string name="stats_clock_synced">Synchronized</string>
+    <string name="stats_clock_synced_after">Yes, after %.1f s</string>
+    <string name="stats_clock_drift">Drift</string>
+    <string name="stats_clock_drift_per_hour">Drift per hour</string>
+    <string name="stats_clock_uncertainty">Uncertainty</string>
+    <string name="stats_last_measurement">Last measurement</string>
+    <string name="stats_clock_note">Drift is how fast this device\'s clock runs against the server\'s. It is measured and compensated, so it does not become sync error.</string>
+    <string name="stats_correcting_now">Now</string>
+    <string name="stats_correcting_none">None</string>
+    <string name="stats_correcting_dropping">Dropping a frame every 20 ms</string>
+    <string name="stats_correcting_inserting">Repeating a frame every 20 ms</string>
+    <string name="stats_frames_dropped">Frames dropped</string>
+    <string name="stats_frames_inserted">Frames inserted</string>
+    <string name="stats_correction_note">Since the stream started. Dropped frames catch up, inserted frames wait; both include one-step resyncs. A re-anchor restarts playback from the buffer.</string>
+    <string name="stats_min_buffer">Buffer asked of server</string>
+    <string name="stats_lead_time">Lead time asked</string>
+    <string name="stats_chunks">Chunks in / played / dropped</string>
+    <string name="stats_encryption">Encryption</string>
+    <string name="stats_encryption_paired">Encrypted, paired</string>
+    <string name="stats_encryption_pairing">Encrypted, pairing</string>
+    <string name="stats_encryption_unpaired">Encrypted, not paired</string>
+    <string name="stats_roles">Roles</string>
+    <string name="stats_stream">Stream</string>
+    <string name="stats_last_message">Last message</string>
+
+    <!-- Stats sections -->
+    <string name="stats_section_network">NETWORK</string>
+    <string name="stats_section_buffer">BUFFER</string>
+
+    <!-- Stats labels - Sync Status -->
+
+    <!-- Menu -->
+    <string name="action_stats">Stats for Nerds</string>
+
+    <!-- Settings -->
+    <string name="settings_title">Settings</string>
+    <string name="pref_category_player">Player</string>
+    <string name="pref_category_display">Display</string>
+    <string name="pref_full_screen_title">Full Screen Mode</string>
+    <string name="pref_full_screen_summary">Hide status bar and navigation bar. Swipe from edges to reveal.</string>
+    <string name="pref_keep_screen_on_title">Keep Screen On</string>
+    <string name="pref_keep_screen_on_summary">Prevent screen from dimming while audio is playing</string>
+    <string name="pref_layout_mode_title">Layout Mode</string>
+    <string name="pref_layout_mode_summary">Override automatic layout detection for specialized displays</string>
+    <string name="pref_layout_mode_auto">Auto</string>
+    <string name="pref_layout_mode_headunit">Head Unit</string>
+    <string name="pref_theme_mode_title">Theme</string>
+    <string name="pref_theme_mode_summary">Light or dark appearance</string>
+    <string name="pref_theme_mode_system">System</string>
+    <string name="pref_theme_mode_light">Light</string>
+    <string name="pref_theme_mode_dark">Dark</string>
+    <string name="pref_server_colors_title">Album colors</string>
+    <string name="pref_server_colors_summary">Color Now Playing with the palette the server sends for the current track</string>
+    <string name="pref_player_name_title">Player Name</string>
+    <string name="pref_player_name_summary">Name shown to SendSpin server</string>
+    <string name="pref_category_audio">Audio Sync</string>
+    <string name="pref_sync_offset_title">Manual Sync Offset</string>
+    <string name="pref_sync_offset_summary">Adjust timing: positive delays playback, negative advances it</string>
+    <string name="pref_sync_offset_dialog_title">Sync Offset (ms)</string>
+    <string name="pref_codec_title">Preferred Audio Codec</string>
+    <string name="pref_codec_unavailable_hint">Not available on this device</string>
+
+    <!-- Switch Server dialog (was Disconnect dialog) -->
+    <string name="disconnect_dialog_title">Switch Server?</string>
+    <string name="disconnect_dialog_message">This will disconnect from the current server and return to the server list.</string>
+    <string name="disconnect_dialog_positive">Switch</string>
+    <string name="disconnect_dialog_negative">Cancel</string>
+
+    <!-- Exit App dialog -->
+    <string name="exit_app_dialog_title">Exit App?</string>
+    <string name="exit_app_dialog_message">This will stop playback and close the app.</string>
+    <string name="exit_app_dialog_positive">Exit</string>
+
+    <!-- Performance -->
+    <string name="pref_category_performance">Performance</string>
+    <string name="pref_low_memory_title">Low Memory Mode</string>
+    <string name="pref_low_memory_summary">Reduces memory by skipping album artwork and reducing audio buffer. Use when controlling from server.</string>
+    <string name="pref_low_memory_restart_title">Restart Required</string>
+    <string name="pref_low_memory_restart_message">Low Memory Mode requires a restart to take full effect.</string>
+    <string name="pref_low_memory_restart_now">Restart Now</string>
+    <string name="pref_low_memory_restart_later">Later</string>
+    <string name="pref_high_power_mode_title">High Power Mode</string>
+    <string name="pref_high_power_mode_summary">For always-on devices. Keeps WiFi, CPU, and screen active while connected to prevent disconnections. Uses more power.</string>
+    <string name="pref_battery_opt_exempt">Battery optimization is disabled for SendSpin (recommended)</string>
+    <string name="pref_battery_opt_not_exempt">Battery optimization is active -- tap to disable for better reliability</string>
+    <string name="pref_battery_opt_unavailable">This device has no battery optimization settings to open</string>
+    <string name="pref_auto_start_title">Auto-Start on Boot</string>
+    <string name="pref_auto_start_summary_off">Disabled. When enabled, connects to the default server automatically on device boot.</string>
+    <string name="pref_auto_start_summary_on">Connects to %1$s automatically on device boot.</string>
+    <string name="pref_auto_start_summary_waiting_off">Disabled. When enabled, starts waiting for a server to connect on device boot.</string>
+    <string name="pref_auto_start_summary_waiting_on">Starts waiting for a server to connect on device boot.</string>
+    <string name="pref_auto_start_no_default">Set a default server first (long-press a server in the server list).</string>
+
+    <!-- Debug logging -->
+    <string name="pref_category_debug">Diagnostics &amp; Feedback</string>
+    <string name="pref_telemetry_title">Help improve connection reliability</string>
+    <string name="pref_telemetry_summary">Anonymously share network-handoff outcomes (no addresses, names, or logs). Off by default.</string>
+    <string name="pref_telemetry_reset_title">Reset anonymous ID</string>
+    <string name="pref_telemetry_reset_summary">Generate a new random telemetry ID</string>
+    <string name="pref_log_level_title">Log Level</string>
+    <string name="pref_log_level_summary">%1$s (%2$d KB, %3$d files)</string>
+    <string name="log_level_off">Off</string>
+    <string name="log_level_error">Error</string>
+    <string name="log_level_warn">Warn</string>
+    <string name="log_level_info">Info</string>
+    <string name="log_level_debug">Debug</string>
+    <string name="log_level_verbose">Verbose</string>
+    <string name="pref_clear_logs_title">Clear Logs</string>
+    <string name="pref_clear_logs_summary">Delete all stored log files</string>
+    <string name="pref_export_logs_title">Export Debug Logs</string>
+    <string name="pref_export_logs_summary">Share collected sync data for troubleshooting</string>
+    <string name="pref_export_logs_summary_empty">No logs collected yet - set a log level above</string>
+    <!-- Pairing (Sendspin Pairing PSK flow) -->
+    <string name="pairing_category">Pairing</string>
+    <string name="pairing_token_title">Pairing token</string>
+    <string name="pairing_token_summary">Paste this into your server to pair this device. Copy it whole, without spaces or dashes.</string>
+    <string name="pairing_token_qr_hint">Scan to copy the token to another device</string>
+    <string name="pairing_token_qr_hint_tv">Scan with your phone to get the token, then paste it into your server</string>
+    <string name="pairing_token_qr_description">QR code of this device\'s pairing token</string>
+    <string name="pairing_token_copy">Copy pairing token</string>
+    <string name="pairing_token_copied">Pairing token copied</string>
+    <string name="pairing_token_secret_warning">Treat this like a password: anyone who has it can pair with this device.</string>
+    <string name="pairing_token_disabled">Pairing is turned off for this device.</string>
+    <string name="pairing_client_id_title">Client ID</string>
+    <string name="pairing_client_id_summary">How servers identify this device. If a server says the token does not match the client, compare this with the ID it shows for this player.</string>
+    <string name="pairing_last_outcome_title">Last pairing attempt</string>
+    <string name="pairing_outcome_paired">Paired with %1$s.</string>
+    <string name="pairing_outcome_abandoned">%1$s stopped pairing before it finished. Start pairing again on the server.</string>
+    <string name="pairing_outcome_unpaired">%1$s removed its pairing with this player. Pair again to use this player with that server.</string>
+    <string name="pairing_outcome_attempt_timeout">Pairing with %1$s timed out: the server did not finish in time. Start pairing again on the server.</string>
+    <string name="pairing_outcome_concurrent_attempt">%1$s was turned away because this player was already pairing or connected to another server. Try again once that has finished.</string>
+    <string name="pairing_outcome_method_not_supported">%1$s asked to pair in a way this player does not accept on this connection. To pair with the token, enter the pairing token from this device on the server. To pair with a code, turn on Dynamic pairing code in Settings.</string>
+    <string name="pairing_outcome_code_mismatch_sent">Too many wrong codes were entered on %1$s. Start pairing again on the server, then tap Allow pairing on this device.</string>
+    <string name="pairing_outcome_code_mismatch_received">%1$s could not confirm the pairing code. Start pairing again and enter the code exactly as shown here.</string>
+    <string name="pairing_outcome_cancelled_sent">Pairing with %1$s was cancelled on this device.</string>
+    <string name="pairing_outcome_cancelled_received">Pairing was cancelled on %1$s.</string>
+    <string name="pairing_outcome_aborted_other">Pairing with %1$s was stopped (%2$s).</string>
+    <string name="paired_servers_title">Paired servers</string>
+    <string name="paired_servers_empty">No server is paired with this device. To pair, copy the pairing token above, add this player on your server and paste the token there.</string>
+    <string name="paired_server_unbound">Pairing from an older version</string>
+    <string name="paired_server_forget">Forget</string>
+    <string name="paired_server_forget_title">Forget %1$s?</string>
+    <string name="paired_server_forget_message">This removes the pairing on this device only. The server will still list this player and will not connect until you pair again. If this server is connected now, the connection ends.</string>
+    <string name="pref_dynamic_pairing_code_title">Dynamic pairing code</string>
+    <string name="pref_dynamic_pairing_code_summary">Also lets a server pair using a 6-digit code or a QR code shown on this device, which you type or scan into the server. The pairing token keeps working. Experimental.</string>
+    <string name="debug_share_chooser_title">Share Debug Log</string>
+    <string name="debug_log_exported">Debug log exported</string>
+    <string name="debug_log_export_failed">Failed to export debug log</string>
+    <string name="pref_report_problem_title">Report a problem</string>
+    <string name="pref_report_problem_summary">Share redacted diagnostics and open a GitHub issue</string>
+    <string name="report_chooser_title">Send bug report</string>
+
+    <!-- Crash report prompt -->
+    <string name="crash_report_prompt">SendSpin closed unexpectedly last time</string>
+    <string name="crash_report_action">Report</string>
+
+    <!-- About -->
+    <string name="pref_category_about">About</string>
+    <string name="pref_version_title">Version</string>
+
+    <!-- Unified Server -->
+    <string name="add_server">Add Server</string>
+    <string name="edit_server">Edit Server</string>
+    <string name="delete_server">Delete Server</string>
+    <string name="save_server">Save Server</string>
+    <string name="quick_connect">Quick Connect</string>
+    <string name="no_connection_available">No connection method available</string>
+
+    <!-- Add Server Wizard -->
+    <string name="wizard_name_title">Server Name</string>
+    <string name="wizard_name_description">Give your server a friendly name</string>
+    <string name="wizard_name_hint">e.g., Living Room, Office</string>
+    <string name="wizard_name_required">Server name is required</string>
+    <string name="wizard_default_server_hint">Automatically connect to this server when found on the network</string>
+
+    <string name="wizard_local_discovered">Discovered on network</string>
+    <string name="wizard_local_manual_entry">Or enter manually</string>
+    <string name="wizard_local_address_hint">192.168.1.100:8927</string>
+
+    <string name="wizard_at_least_one_method">Configure at least one connection method</string>
+    <string name="wizard_back">Back</string>
+    <string name="wizard_next">Next</string>
+    <string name="wizard_save">Save</string>
+
+    <!-- Accessibility - Unified Server -->
+    <string name="accessibility_connection_local">Local connection available</string>
+    <string name="accessibility_server_options">More options for %1$s</string>
+
+    <!-- Default Server -->
+    <string name="set_as_default">Set as default</string>
+    <string name="remove_default">Remove default</string>
+    <string name="accessibility_default_server">Default server, will connect automatically</string>
+
+    <!-- Server List Sections -->
+    <string name="saved_servers_section">Saved Servers</string>
+    <string name="nearby_servers_section">Nearby Servers</string>
+    <string name="scanning_ellipsis">Scanning…</string>
+
+    <!-- Welcome / Empty State -->
+    <string name="welcome_title">Welcome to SendspinDroid</string>
+    <string name="welcome_subtitle">Stream high-quality audio from your SendSpin or Music Assistant server</string>
+    <string name="welcome_add_first_server">Add Your First Server</string>
+    <string name="welcome_scanning">Searching for servers nearby\u2026</string>
+    <string name="welcome_servers_found">%d server(s) found nearby</string>
+    <string name="welcome_no_servers_found">No servers found on this network</string>
+    <!-- Waiting for a server to connect (the default) or searching for one -->
+    <string name="mode_advertising_title">Waiting for a server to connect</string>
+    <string name="mode_advertising_body">Advertising as \"%1$s\" on this network. A SendSpin or Music Assistant server that finds it connects by itself.</string>
+    <string name="mode_advertising_port">Listening on port %1$d</string>
+    <string name="mode_advertising_starting">Starting to listen...</string>
+    <string name="mode_search_instead">Search for servers instead</string>
+    <string name="mode_searching_title">Searching for servers</string>
+    <string name="mode_searching_body">This device is not advertised while it searches. Tap a server to connect to it.</string>
+    <string name="mode_advertise_instead">Wait for a server to connect instead</string>
+    <string name="notification_waiting_for_server">Waiting for a server to connect</string>
+    <string name="notification_cannot_be_found">Servers cannot find this device right now</string>
+    <string name="mode_advertising_failed_title">Servers cannot find this device</string>
+    <string name="mode_advertising_failed_body">It could not start listening or announce itself on this network. It tries again when the network changes. You can also search for servers, or add one by address.</string>
+    <string name="wizard_find_server_not_searching">Not searching: this device is waiting for a server to connect. Enter the server\'s address below.</string>
+    <string name="boot_tap_to_listen">Tap to start waiting for a server</string>
+    <string name="welcome_quick_connect">Quick Connect</string>
+    <string name="welcome_found_on_network">Found on your local network</string>
+
+    <!-- Auto-Reconnection -->
+    <string name="reconnecting_progress">Reconnecting (%1$d/%2$d)…</string>
+    <string name="reconnecting_toolbar_subtitle">Reconnecting…</string>
+    <string name="reconnecting_attempt">Reconnecting to %1$s (attempt %2$d)</string>
+    <string name="connecting_to">Connecting to %s</string>
+
+    <!-- New Wizard Flow - Find Server -->
+    <string name="wizard_find_server_title">Find Your Server</string>
+    <string name="wizard_find_server_description">Select a discovered server or enter the address manually</string>
+
+    <!-- New Wizard Flow - Save -->
+    <string name="wizard_save_title">Save Server</string>
+    <string name="wizard_save_description">Review and save your server configuration</string>
+
+    <!-- New Wizard Flow - Testing -->
+    <string name="wizard_testing_title">Testing Connection</string>
+    <string name="wizard_testing_local">Connecting to local server...</string>
+
+    <!-- Wizard - Additional Strings -->
+    <string name="wizard_test_success">Connection successful</string>
+    <string name="wizard_test_failed">Connection failed</string>
+
+    <!-- Common actions (shared across dialogs/buttons) -->
+    <string name="action_menu">Menu</string>
+    <string name="action_yes">Yes</string>
+    <string name="action_no">No</string>
+
+    <!-- Stats labels - additional -->
+    <string name="stats_server">Server</string>
+    <string name="stats_address">Address</string>
+    <string name="stats_opened_by">Opened by</string>
+    <string name="stats_opened_by_server">Server (it found this device)</string>
+    <string name="stats_opened_by_device">This device (it dialled the server)</string>
+    <string name="stats_state">State</string>
+    <string name="stats_last_disconnect">Last Disconnect</string>
+    <string name="stats_type">Type</string>
+    <string name="stats_quality">Quality</string>
+    <string name="stats_wifi_rssi">WiFi RSSI</string>
+    <string name="stats_wifi_speed">WiFi Speed</string>
+    <string name="stats_wifi_band">WiFi Band</string>
+    <string name="stats_playback">Playback</string>
+    <string name="stats_measurements">Measurements</string>
+    <string name="stats_underruns">Underruns</string>
+    <string name="stats_queued">Queued</string>
+    <string name="stats_gaps">Gaps filled</string>
+    <string name="stats_overlaps">Overlaps trimmed</string>
+    <string name="stats_reanchors">Re-anchors</string>
+
+    <!-- Admission notice: a connected session that cannot carry playback -->
+    <string name="admission_awaiting_approval_title">Waiting for approval</string>
+    <string name="admission_awaiting_approval_body">%1$s has not approved this player yet. Approve it on the server, or try starting playback on this player.</string>
+    <string name="admission_pairing_title">Pair this player</string>
+    <string name="admission_pairing_body">%1$s is waiting for a pairing token. Open Settings, then Pairing, to show the token for this device, then enter it on the server.</string>
+    <string name="admission_open_pairing">Open settings</string>
+    <string name="pairing_code_title">Enter this code on the server</string>
+    <string name="pairing_code_body">Type this code into %1$s to pair this player.</string>
+    <string name="pairing_qr_title">Scan this code on the server</string>
+    <string name="pairing_qr_body">Scan this code with %1$s to pair this player.</string>
+    <string name="pairing_code_qr_description">QR code to pair this player</string>
+    <string name="pairing_allow_title">Allow pairing</string>
+    <string name="pairing_allow_body">Too many recent pairing attempts. Tap Allow pairing on this device to continue.</string>
+    <string name="pairing_allow_button">Allow pairing</string>
+    <string name="connection_summary">Connection Summary</string>
+    <string name="connection_error">Connection error</string>
+    <string name="delete_server_confirmation">Delete \"%1$s\"?</string>
+    <string name="default_server_cleared">Default server cleared</string>
+    <string name="default_server_set">%1$s set as default</string>
+    <string name="server_deleted">Server deleted</string>
+    <string name="disconnected">Disconnected</string>
+    <string name="network_connection_lost">Network connection lost</string>
+    <string name="disconnect_failed">Failed to disconnect</string>
+    <string name="auto_connect">Connect</string>
+    <string name="auto_add_server_hint">Open SendSpin Player on your phone to add a server</string>
+    <string name="auto_nothing_to_show">Nothing to show</string>
+    <string name="local_connection_summary">Local: %1$s</string>
+    <string name="status_unknown">Unknown</string>
+    <string name="status_connecting">Connecting</string>
+    <string name="status_reconnecting">Reconnecting</string>
+    <string name="status_error">Error</string>
+    <string name="network_wifi">Wi-Fi</string>
+    <string name="network_ethernet">Ethernet</string>
+    <string name="network_cellular">Cellular</string>
+    <string name="quality_excellent">Excellent</string>
+    <string name="quality_good">Good</string>
+    <string name="quality_fair">Fair</string>
+    <string name="quality_poor">Poor</string>
+</resources>

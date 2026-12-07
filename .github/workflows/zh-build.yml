@@ -1,0 +1,93 @@
+name: Chinese APK Build
+
+on:
+  push:
+    branches: ['build/zh-cloud-*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: zh-build-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: ''
+      - name: Install Android platforms
+        shell: bash
+        run: |
+          set -euo pipefail
+          sdkmanager 'platforms;android-36' 'platforms;android-37' 'build-tools;36.0.0'
+      - name: Validate localization
+        run: |
+          python3 validate-localization.py
+          git diff --check
+      - name: Restore project-specific persistent debug key
+        env:
+          ZH_KEYSTORE: ${{ secrets.ZH_DEBUG_KEYSTORE_BASE64 }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -n "$ZH_KEYSTORE" || { echo 'Required signing secret is missing'; exit 1; }
+          mkdir -p "$HOME/.android"
+          umask 077
+          printf '%s' "$ZH_KEYSTORE" | base64 --decode > "$HOME/.android/debug.keystore"
+      - name: Build debug APK
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew :app:assembleDebug --no-daemon --max-workers=2 --console=plain
+      - name: Verify APK and collect only public outputs
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p artifact
+          APK=artifact/SendspinDroid-2.0.1-zh.2-20028-debug.apk
+          cp android/app/build/outputs/apk/debug/app-debug.apk "$APK"
+          TOOLS="$ANDROID_HOME/build-tools/36.0.0"
+          "$TOOLS/apksigner" verify --verbose --print-certs "$APK" | tee artifact/signature.txt
+          "$TOOLS/aapt" dump badging "$APK" > artifact/badging.txt
+          "$TOOLS/aapt" dump configurations "$APK" > artifact/configurations.txt
+          python3 - <<'PY'
+          import pathlib, zipfile
+          d=pathlib.Path('artifact')
+          b=(d/'badging.txt').read_text()
+          assert "name='com.sendspindroid'" in b
+          assert "versionCode='20028'" in b
+          assert "versionName='2.0.1-zh.2'" in b
+          assert "sdkVersion:'26'" in b
+          assert "targetSdkVersion:'36'" in b
+          assert 'zh-rCN' in (d/'configurations.txt').read_text()
+          apk=next(d.glob('*.apk'))
+          with zipfile.ZipFile(apk) as z:
+              assert z.testzip() is None
+              libs=sorted(n for n in z.namelist() if n.startswith('lib/') and n.endswith('.so'))
+              (d/'native-libraries.txt').write_text('\n'.join(libs) + '\n')
+              assert not libs or any(n.startswith('lib/armeabi-v7a/') for n in libs), 'Native libraries lack ARM32'
+              print('APK ZIP verified; ARM32:', 'armeabi-v7a present' if libs else 'no ABI-specific native libraries; bytecode APK')
+          PY
+          (cd artifact && sha256sum *.apk > SHA256SUMS)
+          cat artifact/SHA256SUMS
+      - name: Delete runner signing key
+        if: always()
+        run: rm -f "$HOME/.android/debug.keystore"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SendspinDroid-2.0.1-zh.2-20028-debug
+          path: artifact/
+          if-no-files-found: error
+          retention-days: 30

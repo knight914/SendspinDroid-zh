@@ -1,0 +1,207 @@
+package com.sendspindroid.e2e
+
+import android.content.SharedPreferences
+import android.util.Log
+import androidx.preference.PreferenceManager
+import com.sendspindroid.UserSettings
+import com.sendspindroid.coordinator.TransportState
+import com.sendspindroid.sendspin.SendSpin
+import com.sendspindroid.sendspin.decoder.AudioDecoderFactory
+import com.sendspindroid.sendspin.protocol.PlaintextCrypto
+import com.sendspindroid.sendspin.transport.SendSpinTransport
+import io.mockk.every
+import io.mockk.mockk
+import io.mockk.mockkObject
+import io.mockk.mockkStatic
+import io.mockk.unmockkAll
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.setMain
+import org.junit.After
+import org.junit.Before
+
+/**
+ * Base class for E2E tests providing common setup:
+ * - Mocked Android framework statics (Log, PreferenceManager)
+ * - Mocked UserSettings singleton
+ * - SendSpin with FakeTransport injection
+ * - FakeSendSpinServer for protocol simulation
+ *
+ * Subclasses can override [configureUserSettings] to customize settings for
+ * specific test scenarios (e.g., high power mode, low memory mode).
+ */
+@OptIn(ExperimentalCoroutinesApi::class)
+abstract class E2ETestBase {
+
+    protected lateinit var mockCallback: SendSpin.Callback
+    protected lateinit var client: SendSpin
+    protected lateinit var fakeTransport: FakeTransport
+    protected lateinit var fakeServer: FakeSendSpinServer
+
+    @Before
+    open fun setUp() {
+        Dispatchers.setMain(UnconfinedTestDispatcher())
+
+        // Mock android.util.Log (not available in JVM unit tests)
+        mockkStatic(Log::class)
+        every { Log.v(any(), any()) } returns 0
+        every { Log.d(any(), any()) } returns 0
+        every { Log.i(any(), any()) } returns 0
+        every { Log.w(any(), any<String>()) } returns 0
+        every { Log.e(any(), any<String>()) } returns 0
+        every { Log.e(any(), any(), any()) } returns 0
+
+        // Mock UserSettings
+        mockkObject(UserSettings)
+        every { UserSettings.getPlayerId() } returns "test-player-e2e"
+        every { UserSettings.getPreferredCodec() } returns "pcm"
+        every { UserSettings.lowMemoryMode } returns false
+        every { UserSettings.highPowerMode } returns false
+
+        // Allow subclasses to override settings
+        configureUserSettings()
+
+        // Mock AudioDecoderFactory
+        mockkObject(AudioDecoderFactory)
+        every { AudioDecoderFactory.isCodecSupported(any()) } returns true
+        every { AudioDecoderFactory.getSupportedPcmBitDepths() } returns listOf(16, 24, 32)
+
+        // Mock PreferenceManager
+        mockkStatic(PreferenceManager::class)
+        val mockPrefs = mockk<SharedPreferences>(relaxed = true)
+        every { PreferenceManager.getDefaultSharedPreferences(any()) } returns mockPrefs
+
+        mockCallback = mockk(relaxed = true)
+
+        client = SendSpin("E2ETestDevice", mockCallback, com.sendspindroid.AppSendSpinHost)
+
+        // Create fake transport and server
+        fakeTransport = FakeTransport()
+        fakeServer = FakeSendSpinServer(fakeTransport)
+    }
+
+    @After
+    open fun tearDown() {
+        client.destroy()
+        Dispatchers.resetMain()
+        unmockkAll()
+    }
+
+    /**
+     * Override in subclasses to customize UserSettings mocks before client creation.
+     */
+    protected open fun configureUserSettings() {
+        // Default configuration - subclasses can override
+    }
+
+    /**
+     * Inject the FakeTransport into the SendSpin and set up the
+     * TransportEventListener so the client processes messages from the
+     * fake server.
+     *
+     * This simulates what happens during a real connect() call:
+     * 1. Sets the transport field
+     * 2. Creates and registers a TransportEventListener
+     * 3. Sets connection info
+     * 4. Installs the encrypted channel a completed Noise handshake would
+     *    have produced, over [PlaintextCrypto]
+     */
+    protected fun injectTransportAndConnect(
+        serverAddress: String? = "192.168.1.100:8927",
+        serverPath: String? = "/sendspin",
+        installChannel: Boolean = true,
+    ) {
+        // Set connection state to Connecting via the existing MutableStateFlow
+        val stateFlow: kotlinx.coroutines.flow.MutableStateFlow<TransportState> =
+            getField(client, "_connectionState")
+        stateFlow.value = TransportState.Connecting
+
+        // Set connection info for reconnection
+        if (serverAddress != null) setField(client, "serverAddress", serverAddress)
+        if (serverPath != null) setField(client, "serverPath", serverPath)
+
+        // Set handshakeComplete to false
+        setField(client, "handshakeComplete", false,
+            clazz = SendSpin::class.java.superclass)
+
+        // Inject transport
+        setField(client, "transport", fakeTransport)
+
+        // Create and register the TransportEventListener
+        val innerClasses = SendSpin::class.java.declaredClasses
+        val listenerClass = innerClasses.find { it.simpleName == "TransportEventListener" }
+            ?: throw IllegalStateException("TransportEventListener not found")
+        val constructor = listenerClass.getDeclaredConstructor(SendSpin::class.java)
+        constructor.isAccessible = true
+        val listener = constructor.newInstance(client) as SendSpinTransport.Listener
+        fakeTransport.setListener(listener)
+
+        // No fake server speaks Noise, so the handshake driver never reaches
+        // transport mode here. Install what it would have installed.
+        fakeTransport.afterConnected = {
+            if (installChannel) client.installEncryptedChannel(PlaintextCrypto)
+        }
+    }
+
+    /**
+     * Perform a full handshake: inject transport, simulate connect, exchange
+     * hello, and receive the initial activation.
+     */
+    protected fun connectAndHandshake(
+        serverAddress: String? = "192.168.1.100:8927",
+        serverPath: String? = "/sendspin",
+    ) {
+        injectTransportAndConnect(serverAddress, serverPath)
+        fakeServer.completeHandshake()
+    }
+
+    // ========== Reflection Helpers ==========
+
+    protected fun setField(
+        obj: Any,
+        fieldName: String,
+        value: Any?,
+        clazz: Class<*> = obj::class.java
+    ) {
+        val field = clazz.getDeclaredField(fieldName)
+        field.isAccessible = true
+        field.set(obj, value)
+    }
+
+    protected fun <T> getField(
+        obj: Any,
+        fieldName: String,
+        clazz: Class<*> = obj::class.java
+    ): T {
+        val field = clazz.getDeclaredField(fieldName)
+        field.isAccessible = true
+        @Suppress("UNCHECKED_CAST")
+        return field.get(obj) as T
+    }
+
+    protected fun setAtomicBoolean(obj: Any, fieldName: String, value: Boolean) {
+        val field = obj::class.java.getDeclaredField(fieldName)
+        field.isAccessible = true
+        (field.get(obj) as java.util.concurrent.atomic.AtomicBoolean).set(value)
+    }
+
+    protected fun getAtomicBoolean(obj: Any, fieldName: String): Boolean {
+        val field = obj::class.java.getDeclaredField(fieldName)
+        field.isAccessible = true
+        return (field.get(obj) as java.util.concurrent.atomic.AtomicBoolean).get()
+    }
+
+    protected fun setAtomicInteger(obj: Any, fieldName: String, value: Int) {
+        val field = obj::class.java.getDeclaredField(fieldName)
+        field.isAccessible = true
+        (field.get(obj) as java.util.concurrent.atomic.AtomicInteger).set(value)
+    }
+
+    protected fun getAtomicInteger(obj: Any, fieldName: String): Int {
+        val field = obj::class.java.getDeclaredField(fieldName)
+        field.isAccessible = true
+        return (field.get(obj) as java.util.concurrent.atomic.AtomicInteger).get()
+    }
+}
