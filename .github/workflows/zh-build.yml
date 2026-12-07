@@ -53,16 +53,27 @@ jobs:
         working-directory: android
         run: |
           chmod +x gradlew
-          ./gradlew :app:assembleDebug --no-daemon --max-workers=2 --console=plain
+          ./gradlew :app:assembleDebug --no-daemon --max-workers=2 --console=plain \
+            -Pandroid.injected.signing.store.file="$HOME/.android/debug.keystore" \
+            -Pandroid.injected.signing.store.password=android \
+            -Pandroid.injected.signing.key.alias=androiddebugkey \
+            -Pandroid.injected.signing.key.password=android
       - name: Verify APK and collect only public outputs
         shell: bash
         run: |
           set -euo pipefail
           mkdir -p artifact
-          APK=artifact/SendspinDroid-2.0.1-zh.4-20030-debug.apk
+          APK=artifact/SendspinDroid-2.0.1-zh.5-20031-debug.apk
           cp android/app/build/outputs/apk/debug/app-debug.apk "$APK"
           TOOLS="$ANDROID_HOME/build-tools/36.0.0"
           "$TOOLS/apksigner" verify --verbose --print-certs "$APK" | tee artifact/signature.txt
+          "$TOOLS/apksigner" verify --min-sdk-version 28 --max-sdk-version 28 --verbose "$APK" > artifact/api28-signature.txt
+          python3 - <<'PY'
+          from pathlib import Path
+          expected='cb59f85a7d4e6bcec91062cf62f7e4ebbcc3755423f0530e730973e53031f8a4'
+          text=Path('artifact/signature.txt').read_text()
+          assert 'certificate SHA-256 digest: ' + expected in text, 'Unexpected signer certificate'
+          PY
           "$TOOLS/aapt" dump badging "$APK" > artifact/badging.txt
           "$TOOLS/aapt" dump configurations "$APK" > artifact/configurations.txt
           python3 - <<'PY'
@@ -70,8 +81,8 @@ jobs:
           d=pathlib.Path('artifact')
           b=(d/'badging.txt').read_text()
           assert "name='com.sendspindroid'" in b
-          assert "versionCode='20030'" in b
-          assert "versionName='2.0.1-zh.4'" in b
+          assert "versionCode='20031'" in b
+          assert "versionName='2.0.1-zh.5'" in b
           assert "sdkVersion:'26'" in b
           assert "targetSdkVersion:'36'" in b
           assert 'zh-rCN' in (d/'configurations.txt').read_text()
@@ -90,7 +101,7 @@ jobs:
         run: rm -f "$HOME/.android/debug.keystore"
       - uses: actions/upload-artifact@v4
         with:
-          name: SendspinDroid-2.0.1-zh.4-20030-debug
+          name: SendspinDroid-2.0.1-zh.5-20031-debug
           path: artifact/
           if-no-files-found: error
           retention-days: 30
