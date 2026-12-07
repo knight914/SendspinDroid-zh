@@ -63,7 +63,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p artifact
-          APK=artifact/SendspinDroid-2.0.1-zh.6-20032-nondebug.apk
+          APK=artifact/SendspinDroid-2.0.1-zh.7-20033-nondebug.apk
           cp android/app/build/outputs/apk/nondebug/app-nondebug.apk "$APK"
           TOOLS="$ANDROID_HOME/build-tools/36.0.0"
           "$TOOLS/apksigner" verify --verbose --print-certs "$APK" | tee artifact/signature.txt
@@ -85,10 +85,10 @@ jobs:
           assert 'application-debuggable' not in b
           manifest=(d/'manifest-tree.txt').read_text()
           flags=[line for line in manifest.splitlines() if 'android:debuggable(' in line]
-          assert len(flags)==1 and '(type 0x12)0x0' in flags[0], flags
-          print('Binary manifest: explicitly android:debuggable=false')
-          assert "versionCode='20032'" in b
-          assert "versionName='2.0.1-zh.6'" in b
+          assert not flags or (len(flags)==1 and '(type 0x12)0x0' in flags[0]), flags
+          print('Binary manifest: debuggable=false (explicit or Android default)')
+          assert "versionCode='20033'" in b
+          assert "versionName='2.0.1-zh.7'" in b
           assert "sdkVersion:'26'" in b
           assert "targetSdkVersion:'36'" in b
           assert 'zh-rCN' in (d/'configurations.txt').read_text()
@@ -107,7 +107,7 @@ jobs:
         run: rm -f "$HOME/.android/debug.keystore"
       - uses: actions/upload-artifact@v4
         with:
-          name: SendspinDroid-2.0.1-zh.6-20032-nondebug
+          name: SendspinDroid-2.0.1-zh.7-20033-nondebug
           path: artifact/
           if-no-files-found: error
           retention-days: 30
