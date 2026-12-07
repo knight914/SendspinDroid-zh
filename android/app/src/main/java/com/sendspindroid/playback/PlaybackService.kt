@@ -45,6 +45,7 @@ import com.google.common.util.concurrent.ListenableFuture
 import com.google.common.util.concurrent.SettableFuture
 import com.sendspindroid.AppSendSpinHost
 import com.sendspindroid.MainActivity
+import com.sendspindroid.R
 
 import com.sendspindroid.SyncOffsetPreference
 import com.sendspindroid.ui.adaptive.isTvDevice

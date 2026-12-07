@@ -4,8 +4,8 @@
 
 - 上游基线：`v2.0.1`，提交 `67b9dac07c052ae319d5b22b01f235ab0ab0c7e3`。
 - 原作者及贡献者版权保留，项目按 [MIT License](LICENSE) 分发；原始说明见 [README.upstream.md](README.upstream.md)。
-- 本仓库初始化默认分支仅包含说明与许可证；完整源码和构建工作流在 `build/zh-cloud-20029` 分支。后续构建请查看对应的新构建分支。
-- 版本：`2.0.1-zh.3` / `20029`，包名 `com.sendspindroid`，minSdk 26、targetSdk 36。API 28 位于声明支持范围内，但未经实机测试。
+- 本仓库初始化默认分支仅包含说明与许可证；完整源码和构建工作流在 `build/zh-cloud-20030` 分支。后续构建请查看对应的新构建分支。
+- 版本：`2.0.1-zh.4` / `20030`，包名 `com.sendspindroid`，minSdk 26、targetSdk 36。API 28 位于声明支持范围内，但未经实机测试。
 
 ## 翻译范围
 
