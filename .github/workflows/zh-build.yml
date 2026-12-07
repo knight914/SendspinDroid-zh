@@ -31,7 +31,10 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          sdkmanager 'platforms;android-36' 'platforms;android-37' 'build-tools;36.0.0'
+          sdkmanager 'platforms;android-36' 'platforms;android-37.0' 'build-tools;36.0.0'
+          if [ -d "$ANDROID_HOME/platforms/android-37.0" ] && [ ! -e "$ANDROID_HOME/platforms/android-37" ]; then
+            ln -s android-37.0 "$ANDROID_HOME/platforms/android-37"
+          fi
       - name: Validate localization
         run: |
           python3 validate-localization.py
@@ -56,7 +59,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p artifact
-          APK=artifact/SendspinDroid-2.0.1-zh.2-20028-debug.apk
+          APK=artifact/SendspinDroid-2.0.1-zh.3-20029-debug.apk
           cp android/app/build/outputs/apk/debug/app-debug.apk "$APK"
           TOOLS="$ANDROID_HOME/build-tools/36.0.0"
           "$TOOLS/apksigner" verify --verbose --print-certs "$APK" | tee artifact/signature.txt
@@ -67,8 +70,8 @@ jobs:
           d=pathlib.Path('artifact')
           b=(d/'badging.txt').read_text()
           assert "name='com.sendspindroid'" in b
-          assert "versionCode='20028'" in b
-          assert "versionName='2.0.1-zh.2'" in b
+          assert "versionCode='20029'" in b
+          assert "versionName='2.0.1-zh.3'" in b
           assert "sdkVersion:'26'" in b
           assert "targetSdkVersion:'36'" in b
           assert 'zh-rCN' in (d/'configurations.txt').read_text()
@@ -87,7 +90,7 @@ jobs:
         run: rm -f "$HOME/.android/debug.keystore"
       - uses: actions/upload-artifact@v4
         with:
-          name: SendspinDroid-2.0.1-zh.2-20028-debug
+          name: SendspinDroid-2.0.1-zh.3-20029-debug
           path: artifact/
           if-no-files-found: error
           retention-days: 30
