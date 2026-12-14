@@ -134,9 +134,11 @@ class MaRpcClient(private val settings: MaSettings) {
 
         var payload = ""
         var code = -1
+        var contentType = ""
         try {
             httpClient.newCall(request).execute().use { response ->
                 code = response.code
+                contentType = response.header("Content-Type").orEmpty()
                 payload = response.body?.string().orEmpty()
             }
         } catch (e: IOException) {
@@ -150,6 +152,13 @@ class MaRpcClient(private val settings: MaSettings) {
         val root = try {
             json.parseToJsonElement(payload).jsonObject
         } catch (e: Exception) {
+            // The payload of a failed parse is the only evidence of what the
+            // server actually sent, so the first bytes go to the log.
+            android.util.Log.w(
+                TAG,
+                "Non-JSON body for '$command' (len=${payload.length}, " +
+                    "code=$code, type=$contentType): ${payload.take(120)}"
+            )
             throw MaRpcException("Music Assistant sent a response that is not JSON")
         }
 
