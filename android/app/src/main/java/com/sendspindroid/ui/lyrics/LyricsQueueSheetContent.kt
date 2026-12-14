@@ -24,6 +24,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
@@ -168,6 +169,39 @@ private fun LyricsBlock(
         return
     }
 
+    Column(modifier = Modifier.fillMaxWidth()) {
+        if (state.trackTitle.isNotBlank()) {
+            Text(
+                text = state.trackTitle,
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Bold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.fillMaxWidth()
+            )
+            if (state.trackArtist.isNotBlank()) {
+                Text(
+                    text = state.trackArtist,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 2.dp)
+                )
+            }
+            val frac = if (state.durationMs > 0L)
+                (state.positionMs.toFloat() / state.durationMs.toFloat()).coerceIn(0f, 1f) else 0f
+            LinearProgressIndicator(
+                progress = { frac },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 10.dp)
+                    .height(3.dp)
+            )
+            Spacer(modifier = Modifier.height(14.dp))
+        }
     when (state.lyricsState) {
         LyricsState.LOADING -> LoadingRow(text = stringResource(R.string.lyrics_loading))
         LyricsState.ERROR -> InlineMessage(
@@ -206,6 +240,7 @@ private fun LyricsBlock(
                 )
             }
         }
+    }
     }
 }
 
