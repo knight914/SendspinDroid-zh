@@ -127,6 +127,8 @@ fun SettingsScreen(
     val serverColors by viewModel.serverColors.collectAsStateWithLifecycle()
     val syncOffset by viewModel.syncOffset.collectAsStateWithLifecycle()
     val preferredCodec by viewModel.preferredCodec.collectAsStateWithLifecycle()
+    val maBaseUrl by viewModel.maBaseUrl.collectAsStateWithLifecycle()
+    val maToken by viewModel.maToken.collectAsStateWithLifecycle()
     val supportedCodecs by viewModel.supportedCodecs.collectAsStateWithLifecycle()
     val lowMemoryMode by viewModel.lowMemoryMode.collectAsStateWithLifecycle()
     val highPowerMode by viewModel.highPowerMode.collectAsStateWithLifecycle()
@@ -142,6 +144,8 @@ fun SettingsScreen(
     var showSyncOffsetDialog by remember { mutableStateOf(false) }
     var showRestartDialog by remember { mutableStateOf(false) }
     var showCodecDialog by remember { mutableStateOf(false) }
+    var showMaUrlDialog by remember { mutableStateOf(false) }
+    var showMaTokenDialog by remember { mutableStateOf(false) }
 
     val isTv = LocalFormFactor.current == FormFactor.TV
     val playerNameFocusRequester = remember { FocusRequester() }
@@ -267,6 +271,24 @@ fun SettingsScreen(
                 title = stringResource(R.string.pref_codec_title),
                 summary = getCodecDisplayName(preferredCodec),
                 onClick = { showCodecDialog = true }
+            )
+
+            // Music Assistant: lyrics and queue read this instance's HTTP API,
+            // which is a second connection next to the Sendspin one above.
+            PreferenceCategory(title = stringResource(R.string.pref_category_music_assistant))
+            TextPreference(
+                title = stringResource(R.string.pref_ma_url_title),
+                summary = maBaseUrl,
+                onClick = { showMaUrlDialog = true }
+            )
+            TextPreference(
+                title = stringResource(R.string.pref_ma_token_title),
+                summary = if (maToken.isBlank()) {
+                    stringResource(R.string.pref_ma_token_summary_unset)
+                } else {
+                    stringResource(R.string.pref_ma_token_summary_set)
+                },
+                onClick = { showMaTokenDialog = true }
             )
 
             // Performance Category
@@ -460,6 +482,34 @@ fun SettingsScreen(
                 showSyncOffsetDialog = false
             },
             onDismiss = { showSyncOffsetDialog = false }
+        )
+    }
+
+    // Music Assistant address dialog
+    if (showMaUrlDialog) {
+        MaTextDialog(
+            title = stringResource(R.string.pref_ma_url_title),
+            initialValue = maBaseUrl,
+            supportingText = stringResource(R.string.pref_ma_url_supporting),
+            onConfirm = { url ->
+                viewModel.setMaBaseUrl(url)
+                showMaUrlDialog = false
+            },
+            onDismiss = { showMaUrlDialog = false }
+        )
+    }
+
+    // Music Assistant token dialog
+    if (showMaTokenDialog) {
+        MaTextDialog(
+            title = stringResource(R.string.pref_ma_token_title),
+            initialValue = maToken,
+            supportingText = stringResource(R.string.pref_ma_token_supporting),
+            onConfirm = { token ->
+                viewModel.setMaToken(token)
+                showMaTokenDialog = false
+            },
+            onDismiss = { showMaTokenDialog = false }
         )
     }
 
@@ -966,6 +1016,48 @@ private fun SyncOffsetDialog(
                     offsetText.toIntOrNull()?.let { onConfirm(it) }
                 }
             ) {
+                Text(stringResource(android.R.string.ok))
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(android.R.string.cancel))
+            }
+        }
+    )
+}
+
+@Composable
+private fun MaTextDialog(
+    title: String,
+    initialValue: String,
+    supportingText: String,
+    onConfirm: (String) -> Unit,
+    onDismiss: () -> Unit
+) {
+    var value by remember { mutableStateOf(initialValue) }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(title) },
+        text = {
+            Column {
+                DialogTextField(
+                    value = value,
+                    onValueChange = { value = it },
+                    label = title,
+                    onDone = { onConfirm(value) }
+                )
+                Spacer(modifier = Modifier.height(8.dp))
+                Text(
+                    text = supportingText,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        },
+        confirmButton = {
+            Button(onClick = { onConfirm(value) }) {
                 Text(stringResource(android.R.string.ok))
             }
         },
