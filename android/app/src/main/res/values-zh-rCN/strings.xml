@@ -311,4 +311,22 @@
     <string name="quality_good">良好</string>
     <string name="quality_fair">一般</string>
     <string name="quality_poor">较差</string>
+    <string name="lyrics_tab_lyrics">歌词</string>
+    <string name="queue_loading">正在读取播放列表…</string>
+    <string name="lyrics_unavailable">Music Assistant 没有返回内容</string>
+    <string name="lyrics_retry">重试</string>
+    <string name="pref_ma_url_supporting">Music Assistant 地址，例如 http://192.168.110.15:8095。歌词和播放列表面板读取这个实例。</string>
+    <string name="pref_ma_token_summary_unset">未设置</string>
+    <string name="queue_empty">播放列表是空的</string>
+    <string name="pref_ma_token_summary_set">已设置</string>
+    <string name="pref_ma_token_supporting">在 Music Assistant 的「设置 → 个人资料 → 长期令牌」里创建。令牌以明文保存在本机，请只在自家网络使用。</string>
+    <string name="lyrics_loading">正在读取歌词…</string>
+    <string name="lyrics_empty">这首没有歌词</string>
+    <string name="pref_category_music_assistant">Music Assistant</string>
+    <string name="pref_ma_url_title">服务器地址</string>
+    <string name="lyrics_queue_label">播放列表：%1$s</string>
+    <string name="lyrics_button">歌词与播放列表</string>
+    <string name="lyrics_sheet_title">歌词与播放列表</string>
+    <string name="pref_ma_token_title">长期令牌</string>
+    <string name="lyrics_tab_queue">播放列表</string>
 </resources>
