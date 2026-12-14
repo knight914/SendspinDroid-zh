@@ -1,0 +1,426 @@
+package com.sendspindroid.lyrics
+
+import android.util.Log
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.sendspindroid.UserSettings
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+/** What the sheet is showing overall: the queue, a reason it cannot, or nothing configured. */
+enum class LyricsQueuePhase {
+    /** First load in flight; nothing to show yet. */
+    LOADING,
+
+    /** A queue is being read; the panel has a track and lyrics or queue rows. */
+    READY,
+
+    /** Music Assistant answered, but no queue has audio to show. */
+    UNAVAILABLE,
+
+    /** The last attempt failed; [LyricsQueueUiState.statusMessage] says why. */
+    ERROR
+}
+
+/** State of the lyric block on its own, so a queue refresh does not blank the lyrics. */
+enum class LyricsState { LOADING, READY, EMPTY, ERROR, NONE }
+
+/** One row of the queue list. */
+data class QueueRow(
+    val index: Int,
+    val title: String,
+    val artist: String,
+    val durationMs: Long,
+    val uri: String,
+    val isCurrent: Boolean
+)
+
+/**
+ * Everything the sheet draws.
+ *
+ * One immutable snapshot rather than several flows: the track, its lyrics and
+ * the queue rows all come from one poll, and a panel that showed the title of
+ * one track with the lyrics of another would be worse than a slow one.
+ */
+data class LyricsQueueUiState(
+    val phase: LyricsQueuePhase = LyricsQueuePhase.LOADING,
+    val statusMessage: String? = null,
+    val queueId: String = "",
+    val queueName: String = "",
+    val trackTitle: String = "",
+    val trackArtist: String = "",
+    val positionMs: Long = 0L,
+    val durationMs: Long = 0L,
+    val isPlaying: Boolean = false,
+    val lyrics: Lyrics = Lyrics(),
+    val lyricsState: LyricsState = LyricsState.NONE,
+    val lyricsError: String? = null,
+    val currentLine: Int = -1,
+    val rows: List<QueueRow> = emptyList(),
+    val rowsLoading: Boolean = false,
+    val rowsError: String? = null,
+    val playingIndex: Int = -1,
+    val actionError: String? = null,
+    /** True while a `play_index` is in flight, which disables the rows. */
+    val operationInFlight: Boolean = false
+)
+
+/**
+ * Polls Music Assistant for the queue that is playing, its lyrics and its
+ * contents.
+ *
+ * Polling lives here, not in the composable: [start] and [stop] are called from
+ * the sheet's lifecycle, so closing the panel cancels the coroutine and stops
+ * every request. Nothing polls in the background.
+ *
+ * Lyrics are cached per track for the life of the process. Music Assistant
+ * computes them (and may fetch them from LRCLIB) on request, so asking once
+ * per track is the difference between a panel that opens instantly the second
+ * time and one that waits on the network again.
+ */
+class LyricsQueueViewModel : ViewModel() {
+
+    companion object {
+        private const val TAG = "LyricsQueueVM"
+
+        /** The panel's refresh interval; lyric lines move at this granularity. */
+        private const val REFRESH_INTERVAL_MS = 2_000L
+
+        /** After a failure, wait longer, so a sleeping server is not hammered. */
+        private const val ERROR_INTERVAL_MS = 5_000L
+
+        /** Rows before the current one, so the playing track is not at the very top. */
+        private const val ROWS_ABOVE_CURRENT = 5
+
+        /** Process-wide, so reopening the sheet does not refetch a track's lyrics. */
+        private val lyricsCache = HashMap<String, Lyrics>()
+    }
+
+    private val _state = MutableStateFlow(LyricsQueueUiState())
+    val state: StateFlow<LyricsQueueUiState> = _state.asStateFlow()
+
+    private var pollJob: Job? = null
+
+    /** The queue chosen on the first successful poll; resolved again only if it disappears. */
+    private var queueId: String? = null
+
+    /** Set when the queue contents need refetching: on open, on a track change and after a jump. */
+    private var rowsDirty = true
+
+    /** The track whose lyrics the cache holds for the current state. */
+    private var lyricsKey: String? = null
+
+    /** Starts polling. Idempotent: a second call while running does nothing. */
+    fun start() {
+        if (pollJob?.isActive == true) return
+        rowsDirty = true
+        pollJob = viewModelScope.launch {
+            while (isActive) {
+                val wait = try {
+                    refresh()
+                    REFRESH_INTERVAL_MS
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (t: Throwable) {
+                    Log.w(TAG, "Refresh failed", t)
+                    _state.update {
+                        it.copy(
+                            phase = LyricsQueuePhase.ERROR,
+                            statusMessage = t.message ?: "Music Assistant request failed"
+                        )
+                    }
+                    ERROR_INTERVAL_MS
+                }
+                delay(wait)
+            }
+        }
+    }
+
+    /** Stops polling and drops the connection work in flight. Called when the sheet closes. */
+    fun stop() {
+        pollJob?.cancel()
+        pollJob = null
+    }
+
+    override fun onCleared() {
+        stop()
+        super.onCleared()
+    }
+
+    /**
+     * Retry from the UI.
+     *
+     * Clears the cached lyrics for the current track so a track whose lyrics
+     * failed to load is asked for again; everything else simply polls once more.
+     */
+    fun retry() {
+        val key = lyricsKey
+        if (key != null) {
+            synchronized(lyricsCache) { lyricsCache.remove(key) }
+            lyricsKey = null
+        }
+        rowsDirty = true
+        _state.update {
+            it.copy(
+                phase = LyricsQueuePhase.LOADING,
+                statusMessage = null,
+                rowsError = null,
+                lyricsError = null,
+                actionError = null
+            )
+        }
+        start()
+    }
+
+    /**
+     * Jumps to [index].
+     *
+     * `play_index` changes what the queue is playing, so the next poll would
+     * otherwise still show the old track's lyrics for up to two seconds; the
+     * rows are marked dirty so the highlight follows immediately.
+     */
+    fun playIndex(index: Int) {
+        val queue = queueId ?: return
+        if (index < 0 || _state.value.operationInFlight) return
+        val uri = _state.value.rows.firstOrNull { it.index == index }?.uri
+        _state.update { it.copy(operationInFlight = true, playingIndex = index, actionError = null) }
+        viewModelScope.launch {
+            val failure = withContext(Dispatchers.IO) {
+                try {
+                    MaQueueService(MaRpcClient(currentSettings())).playIndex(queue, index, uri)
+                    null
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (t: Throwable) {
+                    Log.w(TAG, "play_index($index) failed", t)
+                    t.message ?: "Music Assistant refused to play that track"
+                }
+            }
+            rowsDirty = true
+            // A jump moves the focus to a different track: its lyrics are not in
+            // the cache under the old key, and the poll will fetch them.
+            lyricsKey = null
+            _state.update {
+                it.copy(
+                    operationInFlight = false,
+                    playingIndex = -1,
+                    actionError = failure
+                )
+            }
+            if (failure == null) {
+                // Show the move at once instead of at the next 2 s tick.
+                runCatching { refresh() }
+            }
+        }
+    }
+
+    private fun currentSettings(): MaSettings =
+        MaSettings(baseUrl = UserSettings.maBaseUrl, token = UserSettings.maToken)
+
+    /**
+     * One poll: queue state, then (once per track) lyrics, then (when dirty)
+     * the queue window.
+     *
+     * Runs entirely on [Dispatchers.IO]; the state flow is the only thing that
+     * crosses back to the main thread.
+     */
+    private suspend fun refresh() {
+        val settings = currentSettings()
+        if (!settings.isConfigured) {
+            _state.update {
+                it.copy(
+                    phase = LyricsQueuePhase.UNAVAILABLE,
+                    statusMessage = "No Music Assistant address is set. Add one in Settings.",
+                    rowsLoading = false
+                )
+            }
+            return
+        }
+
+        withContext(Dispatchers.IO) {
+            val service = MaQueueService(MaRpcClient(settings))
+
+            if (queueId == null) {
+                queueId = service.findQueueId()
+            }
+            val queue = queueId
+            if (queue == null) {
+                _state.update {
+                    it.copy(
+                        phase = LyricsQueuePhase.UNAVAILABLE,
+                        statusMessage = "Music Assistant has no queue to show.",
+                        rowsLoading = false
+                    )
+                }
+                return@withContext
+            }
+
+            val snapshot = service.activeQueue(queue)
+            val track = snapshot.currentItem
+                ?: run {
+                    // The queue object sometimes carries only an index; the
+                    // entry itself then comes from the queue window.
+                    val index = snapshot.currentIndex
+                    if (index >= 0) {
+                        service.items(queue, offset = index, limit = 1).firstOrNull()
+                    } else {
+                        null
+                    }
+                }
+
+            val previousTrack = lyricsKey
+            val key = track?.lyricsKey()
+            _state.update {
+                it.copy(
+                    phase = LyricsQueuePhase.READY,
+                    statusMessage = null,
+                    queueId = queue,
+                    queueName = snapshot.displayName,
+                    trackTitle = track?.title.orEmpty(),
+                    trackArtist = track?.artist.orEmpty(),
+                    positionMs = snapshot.positionMs,
+                    durationMs = snapshot.durationMs,
+                    isPlaying = snapshot.isPlaying,
+                    currentLine = LrcParser.indexAt(it.lyrics.lines, snapshot.positionMs)
+                )
+            }
+
+            if (track == null) {
+                lyricsKey = null
+                _state.update {
+                    it.copy(lyrics = Lyrics(), lyricsState = LyricsState.NONE, currentLine = -1)
+                }
+            } else if (key != null && key != previousTrack) {
+                // A new track: its lyrics are worth asking for, and the queue
+                // highlight has moved, so the window is refetched.
+                lyricsKey = key
+                rowsDirty = true
+                loadLyrics(service, track, key)
+            }
+
+            if (rowsDirty) {
+                rowsDirty = false
+                loadRows(service, queue, snapshot.currentIndex, track?.index ?: snapshot.currentIndex)
+            }
+        }
+    }
+
+    /**
+     * Lyrics for [track], from the cache when it has them.
+     *
+     * A failure is remembered for the session too ([LyricsState.ERROR]): a
+     * track whose lyrics Music Assistant cannot produce would otherwise be
+     * asked for on every poll, which is a request every two seconds for as
+     * long as the panel stays open. [retry] drops the entry.
+     */
+    private suspend fun loadLyrics(service: MaQueueService, track: MaQueueTrack, key: String) {
+        val cached = synchronized(lyricsCache) { lyricsCache[key] }
+        if (cached != null) {
+            _state.update {
+                it.copy(
+                    lyrics = cached,
+                    lyricsState = lyricsStateFor(cached),
+                    lyricsError = null,
+                    currentLine = LrcParser.indexAt(cached.lines, it.positionMs)
+                )
+            }
+            return
+        }
+
+        _state.update { it.copy(lyricsState = LyricsState.LOADING, lyricsError = null, lyrics = Lyrics()) }
+
+        val media = track.mediaItem
+        if (media == null) {
+            val none = Lyrics()
+            synchronized(lyricsCache) { lyricsCache[key] = none }
+            _state.update { it.copy(lyrics = none, lyricsState = LyricsState.EMPTY, currentLine = -1) }
+            return
+        }
+
+        val lyrics = try {
+            service.lyrics(media)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (t: Throwable) {
+            Log.w(TAG, "Lyrics for ${track.title} failed", t)
+            // Not cached: the next open should try again.
+            _state.update {
+                it.copy(
+                    lyricsState = LyricsState.ERROR,
+                    lyricsError = t.message ?: "Music Assistant could not return lyrics",
+                    currentLine = -1
+                )
+            }
+            return
+        }
+
+        synchronized(lyricsCache) { lyricsCache[key] = lyrics }
+        _state.update {
+            it.copy(
+                lyrics = lyrics,
+                lyricsState = lyricsStateFor(lyrics),
+                lyricsError = null,
+                currentLine = LrcParser.indexAt(lyrics.lines, it.positionMs)
+            )
+        }
+    }
+
+    private fun lyricsStateFor(lyrics: Lyrics): LyricsState =
+        if (lyrics.isEmpty) LyricsState.EMPTY else LyricsState.READY
+
+    /**
+     * The 50 rows around the current track.
+     *
+     * The window starts a few rows above the playing track so it is visible
+     * with the tracks that come next, rather than the sheet opening on the top
+     * of a queue the user is halfway through.
+     */
+    private suspend fun loadRows(
+        service: MaQueueService,
+        queue: String,
+        currentIndex: Int,
+        playingIndex: Int
+    ) {
+        _state.update { it.copy(rowsLoading = true, rowsError = null) }
+        val offset = (currentIndex - ROWS_ABOVE_CURRENT).coerceAtLeast(0)
+        val tracks = try {
+            service.items(queue, offset = offset, limit = MaQueueService.QUEUE_LIMIT)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (t: Throwable) {
+            Log.w(TAG, "Queue window failed", t)
+            _state.update {
+                it.copy(
+                    rowsLoading = false,
+                    rowsError = t.message ?: "Music Assistant could not return the queue"
+                )
+            }
+            return
+        }
+        _state.update {
+            it.copy(
+                rowsLoading = false,
+                rowsError = null,
+                rows = tracks.map { track ->
+                    QueueRow(
+                        index = track.index,
+                        title = track.title.ifBlank { track.uri },
+                        artist = track.artist,
+                        durationMs = track.durationMs,
+                        uri = track.uri,
+                        isCurrent = track.index == playingIndex
+                    )
+                }
+            )
+        }
+    }
+}
