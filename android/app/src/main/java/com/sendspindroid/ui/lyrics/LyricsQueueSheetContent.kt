@@ -1,5 +1,9 @@
 package com.sendspindroid.ui.lyrics
 
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -205,44 +209,60 @@ private fun LyricsBlock(
     }
 }
 
-/** The timed lines, with the current one lit and kept in view. */
+/** 歌词：当前句居中放大，点一下暂停/继续跟随。 */
 @Composable
 private fun TimedLyrics(
     lines: List<String>,
     currentLine: Int
 ) {
     val listState = rememberLazyListState()
+    var follow by remember { mutableStateOf(true) }
 
-    // Follow the track, but only inside the list's bounds: a track that ends
-    // with instrumental time has no line for the last seconds, and an
-    // out-of-range scroll would throw.
-    LaunchedEffect(currentLine) {
-        if (currentLine in lines.indices) {
+    LaunchedEffect(currentLine, follow) {
+        if (follow && currentLine in lines.indices) {
             runCatching { listState.animateScrollToItem((currentLine - 2).coerceAtLeast(0)) }
         }
     }
 
-    LazyColumn(
-        state = listState,
-        modifier = Modifier
-            .fillMaxWidth()
-            .heightIn(min = 120.dp, max = 420.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp)
-    ) {
-        items(count = lines.size) { index ->
-            val isCurrent = index == currentLine
-            Text(
-                text = lines[index],
-                style = if (isCurrent) MaterialTheme.typography.titleMedium
-                else MaterialTheme.typography.bodyLarge,
-                fontWeight = if (isCurrent) FontWeight.Bold else FontWeight.Normal,
-                color = if (isCurrent) MaterialTheme.colorScheme.primary
-                else MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(vertical = 2.dp)
-            )
+    Column(modifier = Modifier.fillMaxWidth()) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = 240.dp, max = 380.dp)
+                .clickable { follow = !follow }
+        ) {
+            LazyColumn(
+                state = listState,
+                modifier = Modifier.fillMaxSize(),
+                verticalArrangement = Arrangement.spacedBy(14.dp),
+                contentPadding = PaddingValues(vertical = 110.dp)
+            ) {
+                items(count = lines.size) { index ->
+                    val isCurrent = index == currentLine
+                    Text(
+                        text = lines[index],
+                        style = if (isCurrent) MaterialTheme.typography.titleLarge
+                        else MaterialTheme.typography.bodyLarge,
+                        fontWeight = if (isCurrent) FontWeight.Bold else FontWeight.Normal,
+                        textAlign = TextAlign.Center,
+                        color = if (isCurrent) MaterialTheme.colorScheme.primary
+                        else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = if (follow) 0.5f else 0.85f),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 12.dp)
+                    )
+                }
+            }
         }
+        Text(
+            text = if (follow) "跟随中 · 点歌词暂停" else "已暂停跟随 · 点歌词继续",
+            style = MaterialTheme.typography.labelSmall,
+            textAlign = TextAlign.Center,
+            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = 8.dp)
+        )
     }
 }
 
