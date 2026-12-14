@@ -100,6 +100,9 @@ fun AppShell(
     onEditServerClick: () -> Unit,
     onExitAppClick: () -> Unit,
     modifier: Modifier = Modifier,
+    // Opens the lyrics and queue sheet. Defaulted so the TV shell, which
+    // reaches it through its own menu, can be left alone.
+    onLyricsClick: () -> Unit = {},
     canEditServer: Boolean = true,
     onLeaveApp: () -> Unit = {},
     serverColors: ColorState? = null,
@@ -166,6 +169,7 @@ fun AppShell(
                 onSettingsClick = onSettingsClick,
                 onEditServerClick = onEditServerClick,
                 onExitAppClick = onExitAppClick,
+                onLyricsClick = onLyricsClick,
                 serverColors = serverColors,
                 modifier = modifier
             )
@@ -244,6 +248,7 @@ private fun ConnectedShell(
     onSettingsClick: () -> Unit,
     onEditServerClick: () -> Unit,
     onExitAppClick: () -> Unit,
+    onLyricsClick: () -> Unit,
     serverColors: ColorState?,
     modifier: Modifier = Modifier
 ) {
@@ -322,6 +327,13 @@ private fun ConnectedShell(
                             }
                         )
                         DropdownMenuItem(
+                            text = { Text(stringResource(R.string.lyrics_button)) },
+                            onClick = {
+                                showOverflowMenu = false
+                                onLyricsClick()
+                            }
+                        )
+                        DropdownMenuItem(
                             text = { Text(stringResource(R.string.action_edit_server)) },
                             onClick = {
                                 showOverflowMenu = false
@@ -374,7 +386,8 @@ private fun ConnectedShell(
             onAllowPairingClick = onAllowPairingClick,
             modifier = Modifier
                 .fillMaxSize()
-                .padding(innerPadding)
+                .padding(innerPadding),
+            onLyricsClick = onLyricsClick
         )
     }
 
