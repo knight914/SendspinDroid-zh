@@ -356,6 +356,26 @@
     <string name="pairing_allow_title">Allow pairing</string>
     <string name="pairing_allow_body">Too many recent pairing attempts. Tap Allow pairing on this device to continue.</string>
     <string name="pairing_allow_button">Allow pairing</string>
+
+    <!-- Music Assistant: the lyrics and queue panel reads its HTTP API -->
+    <string name="pref_category_music_assistant">Music Assistant</string>
+    <string name="pref_ma_url_title">Server address</string>
+    <string name="pref_ma_url_supporting">The Music Assistant address, for example http://192.168.110.15:8095. The lyrics and queue panel reads this instance.</string>
+    <string name="pref_ma_token_title">Long-lived token</string>
+    <string name="pref_ma_token_summary_set">Set</string>
+    <string name="pref_ma_token_summary_unset">Not set</string>
+    <string name="pref_ma_token_supporting">Create one in Music Assistant under Settings, then Profile, then Long-lived tokens. It is stored in plain text on this device, so keep it to your own network.</string>
+    <string name="lyrics_button">Lyrics and queue</string>
+    <string name="lyrics_sheet_title">Lyrics &amp; Queue</string>
+    <string name="lyrics_tab_lyrics">Lyrics</string>
+    <string name="lyrics_tab_queue">Queue</string>
+    <string name="lyrics_loading">Loading lyrics…</string>
+    <string name="lyrics_empty">No lyrics for this track</string>
+    <string name="lyrics_unavailable">Nothing to show from Music Assistant</string>
+    <string name="lyrics_retry">Retry</string>
+    <string name="lyrics_queue_label">Queue: %1$s</string>
+    <string name="queue_loading">Loading the queue…</string>
+    <string name="queue_empty">The queue is empty</string>
     <string name="connection_summary">Connection Summary</string>
     <string name="connection_error">Connection error</string>
     <string name="delete_server_confirmation">Delete \"%1$s\"?</string>
