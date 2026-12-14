@@ -652,6 +652,13 @@ class MainActivity : AppCompatActivity() {
                         onStatsClick = {
                             StatsBottomSheet().show(supportFragmentManager, "stats")
                         },
+                        onLyricsClick = {
+                            // Fully qualified: this is the only reference to the
+                            // sheet in this file, so it does not add an import
+                            // to an activity that is already 2000 lines long.
+                            com.sendspindroid.lyrics.LyricsQueueBottomSheet()
+                                .show(supportFragmentManager, "lyrics")
+                        },
                         onSettingsClick = {
                             startActivity(android.content.Intent(this@MainActivity, SettingsActivity::class.java))
                         },
