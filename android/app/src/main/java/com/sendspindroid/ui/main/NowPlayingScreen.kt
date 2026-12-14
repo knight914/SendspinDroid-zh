@@ -91,7 +91,10 @@ fun NowPlayingScreen(
     onSeek: (Long) -> Unit,
     onOpenPairingClick: () -> Unit,
     onAllowPairingClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    // Opens the lyrics and queue sheet. Optional so previews and the TV shell,
+    // which has its own menu, do not have to pass it.
+    onLyricsClick: () -> Unit = {}
 ) {
     val connectionState by viewModel.connectionState.collectAsStateWithLifecycle()
     val isPlaying by viewModel.isPlaying.collectAsStateWithLifecycle()
@@ -232,6 +235,7 @@ fun NowPlayingScreen(
             }
             isLandscape -> {
                 NowPlayingLandscape(
+                    onLyricsClick = onLyricsClick,
                     metadata = metadata,
                     albumArtist = albumArtist,
                     groupName = groupName,
@@ -260,6 +264,7 @@ fun NowPlayingScreen(
             }
             else -> {
                 NowPlayingPortrait(
+                    onLyricsClick = onLyricsClick,
                     metadata = metadata,
                     albumArtist = albumArtist,
                     groupName = groupName,
@@ -334,6 +339,7 @@ private fun NowPlayingPortrait(
     onPlayPauseClick: () -> Unit,
     onNextClick: () -> Unit,
     onSwitchGroupClick: () -> Unit,
+    onLyricsClick: () -> Unit = {},
     onVolumeChange: (Float) -> Unit,
     muted: Boolean = false,
     onMuteToggle: () -> Unit = {},
@@ -461,6 +467,8 @@ private fun NowPlayingPortrait(
                 showSecondaryRow = true,
                 isSwitchGroupEnabled = controlsEnabled,
                 onSwitchGroupClick = onSwitchGroupClick,
+                showLyricsButton = true,
+                onLyricsClick = onLyricsClick,
                 playButtonSize = AdaptiveDefaults.playButtonSize(controlsFormFactor),
                 controlButtonSize = AdaptiveDefaults.controlButtonSize(controlsFormFactor)
             )
@@ -504,6 +512,7 @@ private fun NowPlayingLandscape(
     onPlayPauseClick: () -> Unit,
     onNextClick: () -> Unit,
     onSwitchGroupClick: () -> Unit,
+    onLyricsClick: () -> Unit = {},
     onVolumeChange: (Float) -> Unit,
     muted: Boolean = false,
     onMuteToggle: () -> Unit = {},
@@ -630,6 +639,8 @@ private fun NowPlayingLandscape(
                     onNextClick = onNextClick,
                     isSwitchGroupEnabled = controlsEnabled,
                     onSwitchGroupClick = onSwitchGroupClick,
+                    showLyricsButton = true,
+                    onLyricsClick = onLyricsClick,
                     playButtonSize = AdaptiveDefaults.playButtonSize(controlsFormFactor),
                     controlButtonSize = AdaptiveDefaults.controlButtonSize(controlsFormFactor),
                     secondaryInline = compactHeight
