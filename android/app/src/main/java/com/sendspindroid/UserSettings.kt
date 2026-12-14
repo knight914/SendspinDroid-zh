@@ -85,6 +85,17 @@ object UserSettings {
     const val KEY_OUTPUT_VOLUME_PREFIX = "output_volume_"
     const val KEY_FULL_VOLUME_OUTPUTS = "full_volume_outputs"
 
+    // Music Assistant, for the lyrics and queue panel. The address and the
+    // long-lived token live in the plain store ([prefs]) on purpose: the user
+    // enters the token by hand and Settings shows it back to them, and the
+    // feature was specified to keep it in plain text. The token grants full
+    // control of the Music Assistant instance, so this is for a home network.
+    const val KEY_MA_BASE_URL = "music_assistant_base_url"
+    const val KEY_MA_TOKEN = "music_assistant_token"
+
+    /** Where Music Assistant answers when the user has not changed the address. */
+    const val MA_BASE_URL_DEFAULT = "http://192.168.110.15:8095"
+
     // Sync offset range limits (milliseconds)
     const val SYNC_OFFSET_MIN = -5000
     const val SYNC_OFFSET_MAX = 5000
@@ -681,6 +692,33 @@ object UserSettings {
     fun setPreferredCodec(codec: String) {
         prefs?.edit()?.putString(KEY_PREFERRED_CODEC, codec)?.apply()
     }
+
+    // ========== Music Assistant (lyrics and queue) ==========
+
+    /**
+     * The Music Assistant address, with scheme and port and without `/api`.
+     *
+     * Defaults to [MA_BASE_URL_DEFAULT] rather than to empty: the panel is
+     * only useful with an address, and an address that is wrong is a more
+     * obvious state (the request fails and says so) than one that is missing.
+     */
+    var maBaseUrl: String
+        get() = prefs?.getString(KEY_MA_BASE_URL, null)?.takeIf { it.isNotBlank() }
+            ?: MA_BASE_URL_DEFAULT
+        set(value) {
+            prefs?.edit()?.putString(KEY_MA_BASE_URL, value.trim())?.apply()
+        }
+
+    /**
+     * The Music Assistant long-lived access token, or "" when none is set.
+     *
+     * Stored as entered, in the plain store: see [KEY_MA_TOKEN].
+     */
+    var maToken: String
+        get() = prefs?.getString(KEY_MA_TOKEN, null).orEmpty()
+        set(value) {
+            prefs?.edit()?.putString(KEY_MA_TOKEN, value.trim())?.apply()
+        }
 
     // ========== Testing Support ==========
 
