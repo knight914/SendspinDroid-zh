@@ -8,6 +8,8 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
@@ -44,6 +46,11 @@ fun PlaybackControls(
     secondaryInline: Boolean = false,
     isSwitchGroupEnabled: Boolean = false,
     onSwitchGroupClick: () -> Unit = {},
+    // Lyrics and queue open from the secondary row, next to Switch Group: it is
+    // a second view of what is playing, not a transport control, so it does not
+    // earn a place in the main row.
+    showLyricsButton: Boolean = false,
+    onLyricsClick: () -> Unit = {},
     playButtonSize: Dp = 72.dp,
     controlButtonSize: Dp = 56.dp,
     buttonGap: Dp = 16.dp,
@@ -60,6 +67,21 @@ fun PlaybackControls(
             Icon(
                 painter = painterResource(R.drawable.ic_swap_horiz),
                 contentDescription = stringResource(R.string.accessibility_switch_group_button),
+                modifier = Modifier.size(20.dp)
+            )
+        }
+    }
+
+    val lyricsButton: @Composable () -> Unit = {
+        FilledTonalIconButton(
+            onClick = onLyricsClick,
+            modifier = Modifier
+                .size(48.dp)
+                .tvFocusRing(shape = CircleShape)
+        ) {
+            Icon(
+                imageVector = Icons.AutoMirrored.Filled.List,
+                contentDescription = stringResource(R.string.lyrics_button),
                 modifier = Modifier.size(20.dp)
             )
         }
@@ -138,6 +160,10 @@ fun PlaybackControls(
 
             if (showSecondaryRow && secondaryInline) {
                 Spacer(modifier = Modifier.width(buttonGap))
+                if (showLyricsButton) {
+                    lyricsButton()
+                    Spacer(modifier = Modifier.width(8.dp))
+                }
                 switchGroupButton()
             }
         }
@@ -150,6 +176,10 @@ fun PlaybackControls(
                 horizontalArrangement = Arrangement.Center,
                 verticalAlignment = Alignment.CenterVertically
             ) {
+                if (showLyricsButton) {
+                    lyricsButton()
+                    Spacer(modifier = Modifier.width(12.dp))
+                }
                 switchGroupButton()
             }
         }
