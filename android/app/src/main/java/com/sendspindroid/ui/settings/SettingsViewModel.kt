@@ -252,12 +252,33 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
         LocalBroadcastManager.getInstance(getApplication()).sendBroadcast(intent)
     }
 
+    // Music Assistant (lyrics and queue)
+    private val _maBaseUrl = MutableStateFlow(UserSettings.maBaseUrl)
+    val maBaseUrl: StateFlow<String> = _maBaseUrl.asStateFlow()
+
+    private val _maToken = MutableStateFlow(UserSettings.maToken)
+    val maToken: StateFlow<String> = _maToken.asStateFlow()
+
+    /**
+     * Stores the address as typed. Nothing is verified here: the panel reports
+     * what Music Assistant says, which is more useful than a guess made in
+     * Settings, and a wrong address must be saveable so it can be corrected.
+     */
+    fun setMaBaseUrl(url: String) {
+        UserSettings.maBaseUrl = url
+        _maBaseUrl.value = UserSettings.maBaseUrl
+    }
+
+    fun setMaToken(token: String) {
+        UserSettings.maToken = token
+        _maToken.value = UserSettings.maToken
+    }
+
     // Performance settings
     /**
      * Sets low memory mode.
      * @return true if app restart is required
-     */
-    fun setLowMemoryMode(enabled: Boolean): Boolean {
+     */    fun setLowMemoryMode(enabled: Boolean): Boolean {
         prefs.edit().putBoolean(UserSettings.KEY_LOW_MEMORY_MODE, enabled).apply()
         _lowMemoryMode.value = enabled
         return true // Always requires restart
