@@ -1,0 +1,289 @@
+package com.sendspindroid.lyrics
+
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
+
+/**
+ * One entry of a Music Assistant player queue, flattened to what the sheet
+ * shows.
+ *
+ * @param index       Position in the queue, which is what `play_index` takes.
+ * @param uri         The provider uri, used by the `play_media` fallback.
+ * @param durationMs  Track length; 0 when Music Assistant did not send one.
+ * @param mediaItem   The raw `media_item` object, which is what
+ *   `metadata/get_track_lyrics` takes as its `track` argument. Null when the
+ *   queue entry carries only a stub.
+ */
+data class MaQueueTrack(
+    val index: Int,
+    val queueItemId: String,
+    val uri: String,
+    val title: String,
+    val artist: String,
+    val album: String,
+    val durationMs: Long,
+    val mediaItem: JsonObject?
+) {
+    /** Stable cache key for this track's lyrics: the uri, or title+artist when there is none. */
+    fun lyricsKey(): String = uri.ifBlank { "$title\u0000$artist" }
+}
+
+/**
+ * The state of one Music Assistant queue at a point in time.
+ *
+ * @param positionMs Where the queue is now, already advanced from
+ *   `elapsed_time` by the time since `elapsed_time_last_updated`, so a caller
+ *   does not have to know Music Assistant's update model.
+ */
+data class MaQueueSnapshot(
+    val queueId: String,
+    val displayName: String,
+    val state: String,
+    val currentIndex: Int,
+    val positionMs: Long,
+    val durationMs: Long,
+    val currentItem: MaQueueTrack?
+) {
+    val isPlaying: Boolean get() = state.equals("playing", ignoreCase = true)
+}
+
+// ========== JSON accessors ==========
+//
+// A missing field and an explicit `null` mean the same thing to the caller, so
+// both read as absent. These are top-level extensions rather than a helper
+// object: the parser and the command wrappers both use them.
+
+internal fun JsonObject.string(key: String): String {
+    val value = this[key] ?: return ""
+    if (value is JsonNull) return ""
+    return (value as? JsonPrimitive)?.content.orEmpty()
+}
+
+internal fun JsonObject.long(key: String): Long? {
+    val value = this[key] ?: return null
+    if (value is JsonNull) return null
+    val raw = (value as? JsonPrimitive)?.content ?: return null
+    return raw.toDoubleOrNull()?.toLong()
+}
+
+internal fun JsonObject.obj(key: String): JsonObject? {
+    val value = this[key] ?: return null
+    if (value is JsonNull) return null
+    return value as? JsonObject
+}
+
+internal fun JsonObject.array(key: String): List<JsonObject> {
+    val value = this[key] ?: return emptyList()
+    if (value !is JsonArray) return emptyList()
+    return value.mapNotNull { it as? JsonObject }
+}
+
+/** A `queue_item_id`, which Music Assistant sends as an int in some versions and a string in others. */
+internal fun JsonObject.idString(key: String): String {
+    val value = this[key] ?: return ""
+    if (value is JsonNull) return ""
+    return (value as? JsonPrimitive)?.content.orEmpty()
+}
+
+/**
+ * Builds a track from a queue entry or from a bare `media_item`.
+ *
+ * Both shapes appear in the API: `player_queues/items` returns queue entries
+ * (uri + queue_item_id + media_item), while `current_item` may be either.
+ * Reading every field with a fallback covers both.
+ */
+internal fun JsonObject.toQueueTrack(index: Int): MaQueueTrack {
+    val media = obj("media_item")
+    val title = media?.string("name").orEmpty().ifBlank { string("name") }
+    val artists = media?.array("artists").orEmpty()
+        .mapNotNull { it.string("name").takeIf(String::isNotBlank) }
+        .joinToString(", ")
+        .ifBlank { media?.string("artist").orEmpty() }
+    val album = media?.obj("album")?.string("name").orEmpty()
+        .ifBlank { media?.string("album").orEmpty() }
+    val durationSeconds = media?.long("duration") ?: long("duration") ?: 0L
+    return MaQueueTrack(
+        index = index,
+        queueItemId = idString("queue_item_id"),
+        uri = string("uri").ifBlank { media?.string("uri").orEmpty() },
+        title = title,
+        artist = artists,
+        album = album,
+        durationMs = (durationSeconds * 1000L).coerceAtLeast(0L),
+        mediaItem = media ?: this
+    )
+}
+
+/**
+ * Flattens a `PlayerQueue` as returned by `player_queues/get_active_queue`
+ * or as one row of `player_queues/all`.
+ *
+ * Position: the queue carries `elapsed_time` (seconds) and
+ * `elapsed_time_last_updated` (unix seconds); the two are only a snapshot.
+ * While the queue plays, the time since that snapshot is added, so a 2 s
+ * refresh does not make the highlight lag a whole poll behind.
+ */
+internal fun JsonObject.toQueueSnapshot(nowMs: Long): MaQueueSnapshot {
+    val state = string("state")
+    val index = long("current_index")?.toInt() ?: -1
+    val elapsed = long("elapsed_time") ?: 0L
+    val elapsedAt = long("elapsed_time_last_updated")
+    var positionMs = elapsed * 1000L
+    if (state.equals("playing", ignoreCase = true) && elapsedAt != null && elapsedAt > 0L) {
+        val driftMs = nowMs - elapsedAt * 1000L
+        // A clock that disagrees with the server can make this negative or
+        // absurd; outside a plausible window the snapshot is taken as it is.
+        if (driftMs in 0..600_000L) positionMs += driftMs
+    }
+    val currentItem = obj("current_item")?.toQueueTrack(index)
+    return MaQueueSnapshot(
+        queueId = string("queue_id"),
+        displayName = string("display_name"),
+        state = state,
+        currentIndex = index,
+        positionMs = positionMs.coerceAtLeast(0L),
+        durationMs = currentItem?.durationMs ?: 0L,
+        currentItem = currentItem
+    )
+}
+
+/**
+ * The Music Assistant commands this feature uses, in one place.
+ *
+ * ## Command names (Music Assistant 2.11)
+ *
+ *  - `player_queues/all` - every queue; used only to find out which queue the
+ *    user is listening to.
+ *  - `player_queues/get_active_queue {player_id}` - the queue of one player.
+ *    In Music Assistant a player queue's `queue_id` is the player id, so the
+ *    queue found above is refreshed with its own id.
+ *  - `player_queues/items {queue_id, limit, offset}` - the queue contents.
+ *  - `metadata/get_track_lyrics {track}` - `[plain, lrc]` for a `media_item`.
+ *  - `player_queues/play_index {queue_id, index}` - jump to a queue position.
+ *    Present in 2.11; if an instance predates it, `player_queues/play_media
+ *    {queue_id, media: uri}` plays that uri, which is the fallback used below.
+ */
+class MaQueueService(private val client: MaRpcClient) {
+
+    companion object {
+        const val QUEUE_LIMIT = 50
+    }
+
+    /**
+     * Picks the queue to show and returns its id.
+     *
+     * The app has no Music Assistant player of its own - it is a Sendspin
+     * player, and Music Assistant's Sendspin provider is the server - so there
+     * is no player id to ask about. The queue that is playing is the one whose
+     * audio the user is hearing; with nothing playing, a paused queue is next,
+     * then any queue that has items.
+     */
+    fun findQueueId(): String? {
+        val queues = client.callArray("player_queues/all")
+        if (queues.isEmpty()) return null
+        val chosen = queues.firstOrNull { it.string("state").equals("playing", ignoreCase = true) }
+            ?: queues.firstOrNull { it.string("state").equals("paused", ignoreCase = true) }
+            ?: queues.firstOrNull { (it["items"] as? JsonArray)?.isNotEmpty() == true }
+            ?: queues.first()
+        return chosen.string("queue_id").ifBlank { null }
+    }
+
+    /** The current state of [queueId], refreshed through `get_active_queue`. */
+    fun activeQueue(queueId: String): MaQueueSnapshot {
+        val result = client.call(
+            "player_queues/get_active_queue",
+            buildJsonObject { put("player_id", queueId) }
+        ) as? JsonObject ?: throw MaRpcException("Music Assistant did not return a queue")
+        return result.toQueueSnapshot(System.currentTimeMillis())
+    }
+
+    /**
+     * A window of the queue.
+     *
+     * [offset] is passed so the current track is inside the window rather than
+     * the sheet only ever showing the first 50 entries of a long queue; each
+     * row keeps its absolute index for `play_index`.
+     */
+    fun items(queueId: String, offset: Int, limit: Int = QUEUE_LIMIT): List<MaQueueTrack> {
+        val safeOffset = offset.coerceAtLeast(0)
+        val result = client.call(
+            "player_queues/items",
+            buildJsonObject {
+                put("queue_id", queueId)
+                put("limit", limit)
+                put("offset", safeOffset)
+            }
+        ) as? JsonObject ?: return emptyList()
+        return result.array("items").mapIndexed { position, entry ->
+            entry.toQueueTrack(safeOffset + position)
+        }
+    }
+
+    /**
+     * `metadata/get_track_lyrics` for [mediaItem].
+     *
+     * The result is `[plain, lrc]`; either element may be `null`, which means a
+     * track without lyrics rather than an error. A plain-text lyric is kept as
+     * is, because a track that has only one still reads better than an empty
+     * sheet.
+     */
+    fun lyrics(mediaItem: JsonObject): Lyrics {
+        val result = client.call(
+            "metadata/get_track_lyrics",
+            buildJsonObject { put("track", mediaItem) }
+        )
+        val plain: String
+        val lrc: String
+        if (result is JsonArray) {
+            plain = nullableText(result.getOrNull(0))
+            lrc = nullableText(result.getOrNull(1))
+        } else {
+            // Defensive: an object keyed by name instead of a positional pair.
+            val obj = result as? JsonObject ?: return Lyrics()
+            plain = obj.string("plain").ifBlank { obj.string("plain_text") }
+            lrc = obj.string("lrc")
+        }
+        val lines = LrcParser.parse(lrc)
+        return Lyrics(
+            lines = lines,
+            plain = if (lines.isEmpty()) plain.trim() else ""
+        )
+    }
+
+    private fun nullableText(value: kotlinx.serialization.json.JsonElement?): String {
+        if (value == null || value is JsonNull) return ""
+        return (value as? JsonPrimitive)?.content.orEmpty()
+    }
+
+    /**
+     * Plays the queue entry at [index].
+     *
+     * `play_index` first, as it acts on the queue the sheet is showing. If the
+     * instance does not know that command, `play_media` with the entry's uri
+     * plays the same track; both are reported the same way to the caller.
+     */
+    fun playIndex(queueId: String, index: Int, uri: String?) {
+        try {
+            client.call(
+                "player_queues/play_index",
+                buildJsonObject {
+                    put("queue_id", queueId)
+                    put("index", index)
+                }
+            )
+        } catch (e: MaRpcException) {
+            if (uri.isNullOrBlank()) throw e
+            client.call(
+                "player_queues/play_media",
+                buildJsonObject {
+                    put("queue_id", queueId)
+                    put("media", uri)
+                }
+            )
+        }
+    }
+}
