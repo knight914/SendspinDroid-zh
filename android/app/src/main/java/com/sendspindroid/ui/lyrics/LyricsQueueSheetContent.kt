@@ -39,6 +39,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -169,39 +170,37 @@ private fun LyricsBlock(
         return
     }
 
+    // The title, artist and queue name are the sheet's header; repeating them
+    // here only pushed the lyric column down. What the lyric tab adds is the
+    // position in the track: a bar and its two times.
     Column(modifier = Modifier.fillMaxWidth()) {
-        if (state.trackTitle.isNotBlank()) {
+        val frac = if (state.durationMs > 0L)
+            (state.positionMs.toFloat() / state.durationMs.toFloat()).coerceIn(0f, 1f) else 0f
+        LinearProgressIndicator(
+            progress = { frac },
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(3.dp)
+        )
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = 6.dp, bottom = 2.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
             Text(
-                text = state.trackTitle,
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.Bold,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.fillMaxWidth()
+                text = formatDuration(state.positionMs),
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
-            if (state.trackArtist.isNotBlank()) {
-                Text(
-                    text = state.trackArtist,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(top = 2.dp)
-                )
-            }
-            val frac = if (state.durationMs > 0L)
-                (state.positionMs.toFloat() / state.durationMs.toFloat()).coerceIn(0f, 1f) else 0f
-            LinearProgressIndicator(
-                progress = { frac },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = 10.dp)
-                    .height(3.dp)
+            Spacer(modifier = Modifier.weight(1f))
+            Text(
+                text = formatDuration(state.durationMs),
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
-            Spacer(modifier = Modifier.height(14.dp))
         }
+
     when (state.lyricsState) {
         LyricsState.LOADING -> LoadingRow(text = stringResource(R.string.lyrics_loading))
         LyricsState.ERROR -> InlineMessage(
@@ -263,14 +262,17 @@ private fun TimedLyrics(
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .heightIn(min = 240.dp, max = 380.dp)
+                .heightIn(min = 240.dp, max = 420.dp)
+                .clipToBounds()
                 .clickable { follow = !follow }
         ) {
             LazyColumn(
                 state = listState,
                 modifier = Modifier.fillMaxSize(),
                 verticalArrangement = Arrangement.spacedBy(14.dp),
-                contentPadding = PaddingValues(vertical = 110.dp)
+                // Half a screen of padding above and below, so the line being
+                // sung can sit in the middle with its neighbours both sides.
+                contentPadding = PaddingValues(top = 120.dp, bottom = 130.dp)
             ) {
                 items(count = lines.size) { index ->
                     val isCurrent = index == currentLine

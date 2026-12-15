@@ -178,16 +178,39 @@ class MaQueueService(private val client: MaRpcClient) {
      *
      * The app has no Music Assistant player of its own - it is a Sendspin
      * player, and Music Assistant's Sendspin provider is the server - so there
-     * is no player id to ask about. The queue that is playing is the one whose
-     * audio the user is hearing; with nothing playing, a paused queue is next,
-     * then any queue that has items.
+     * is no player id to ask about.
+     *
+     * [preferredName] is this device's player name (see
+     * `UserSettings.getPlayerName()`). Music Assistant exposes a queue per
+     * player, and a household has several: picking "whatever is playing" lights
+     * up somebody else's queue (a phone casting, a whole-home sync group) and
+     * shows lyrics for a song this device is not playing. A queue whose name is
+     * the player name, or contains it, is therefore preferred; among those, and
+     * for the fallback, the playing one wins over a paused one over one that has
+     * items at all.
      */
-    fun findQueueId(): String? {
+    fun findQueueId(preferredName: String? = null): String? {
         val queues = client.callArray("player_queues/all")
         if (queues.isEmpty()) return null
-        val chosen = queues.firstOrNull { it.string("state").equals("playing", ignoreCase = true) }
-            ?: queues.firstOrNull { it.string("state").equals("paused", ignoreCase = true) }
-            ?: queues.firstOrNull { (it["items"] as? JsonArray)?.isNotEmpty() == true }
+
+        val name = preferredName?.trim().orEmpty()
+        fun playing(q: JsonObject) = q.string("state").equals("playing", ignoreCase = true)
+        fun paused(q: JsonObject) = q.string("state").equals("paused", ignoreCase = true)
+        fun hasItems(q: JsonObject) = ((q["items"] as? kotlinx.serialization.json.JsonPrimitive)
+            ?.content?.toIntOrNull() ?: 0) > 0 || (q["items"] as? JsonArray)?.isNotEmpty() == true
+
+        val mine = if (name.isBlank()) emptyList() else queues.filter {
+            val display = it.string("display_name")
+            display.equals(name, ignoreCase = true) || display.contains(name, ignoreCase = true)
+        }
+
+        val chosen = mine.firstOrNull(::playing)
+            ?: mine.firstOrNull(::paused)
+            ?: mine.firstOrNull(::hasItems)
+            ?: mine.firstOrNull()
+            ?: queues.firstOrNull(::playing)
+            ?: queues.firstOrNull(::paused)
+            ?: queues.firstOrNull(::hasItems)
             ?: queues.first()
         return chosen.string("queue_id").ifBlank { null }
     }

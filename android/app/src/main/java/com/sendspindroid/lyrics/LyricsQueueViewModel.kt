@@ -250,7 +250,7 @@ class LyricsQueueViewModel : ViewModel() {
             val service = MaQueueService(MaRpcClient(settings))
 
             if (queueId == null) {
-                queueId = service.findQueueId()
+                queueId = service.findQueueId(UserSettings.getPlayerName())
             }
             val queue = queueId
             if (queue == null) {
