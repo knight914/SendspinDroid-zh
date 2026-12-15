@@ -581,8 +581,12 @@ private fun NowPlayingLandscape(
             // eye between them.
             Column(
                 modifier = Modifier
-                    .weight(0.42f)
-                    .fillMaxHeight(),
+                    .weight(0.44f)
+                    .fillMaxHeight()
+                    // Measured off the player this imitates: artwork starts a
+                    // fifth of the way down, the transport stops short of the
+                    // bottom edge rather than sitting on it.
+                    .padding(top = 130.dp, bottom = 34.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.SpaceBetween
             ) {
@@ -682,7 +686,15 @@ private fun NowPlayingLandscape(
 
             // Right: the words, the position of the track, and the secondary
             // actions in one row under them.
-            Column(modifier = Modifier.weight(0.58f).fillMaxHeight()) {
+            Column(
+                modifier = Modifier
+                    .weight(0.56f)
+                    .fillMaxHeight()
+                    // The words keep a wide margin on the right: on the device
+                    // the column stops well short of the edge, which is what
+                    // keeps the block from looking stretched.
+                    .padding(top = 214.dp, end = 160.dp)
+            ) {
                 // "Title - Artist", the line above the words on this device.
                 val notPlaying = stringResource(R.string.not_playing)
                 val titleLine = metadata.title.ifEmpty { notPlaying } +
@@ -698,7 +710,7 @@ private fun NowPlayingLandscape(
                     modifier = Modifier.fillMaxWidth()
                 )
 
-                Spacer(modifier = Modifier.height(16.dp))
+                Spacer(modifier = Modifier.height(30.dp))
 
                 if (lyricsState != null) {
                     InlineLyrics(
@@ -870,14 +882,14 @@ private fun InlineLyrics(
             else -> LazyColumn(
                 state = listState,
                 modifier = Modifier.fillMaxSize(),
-                verticalArrangement = Arrangement.spacedBy(26.dp),
-                contentPadding = PaddingValues(top = 80.dp, bottom = 130.dp)
+                verticalArrangement = Arrangement.spacedBy(34.dp),
+                contentPadding = PaddingValues(top = 60.dp, bottom = 120.dp)
             ) {
                 items(count = lines.size) { index ->
                     val isCurrent = index == state.currentLine
                     Text(
                         text = lines[index],
-                        fontSize = if (isCurrent) 27.sp else 22.sp,
+                        fontSize = if (isCurrent) 26.sp else 23.sp,
                         lineHeight = if (isCurrent) 34.sp else 30.sp,
                         fontWeight = if (isCurrent) FontWeight.Bold else FontWeight.Normal,
                         // White when sung, like the player: the artwork's wash
