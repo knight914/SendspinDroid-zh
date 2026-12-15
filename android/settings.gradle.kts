@@ -3,6 +3,12 @@ pluginManagement {
         google()
         mavenCentral()
         gradlePluginPortal()
+        // Mirrors last: the plugin portal answers from a CDN that occasionally
+        // refuses a build outright ("could not resolve plugin artifact"), and
+        // Gradle falls through to the next repository when a version is not
+        // there, so they cost nothing when the portal works.
+        maven("https://maven.aliyun.com/repository/gradle-plugin")
+        maven("https://maven.aliyun.com/repository/public")
     }
 }
 
