@@ -1,6 +1,10 @@
 package com.sendspindroid.ui.main
 
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -601,68 +605,56 @@ private fun NowPlayingLandscape(
                             modifier = Modifier.fillMaxWidth()
                         )
                     }
-
-                    Spacer(modifier = Modifier.height(14.dp))
-
-                    // Bare icons: this is the transport the device's own player
-                    // shows under the artwork, and discs behind them read as
-                    // buttons rather than as playback.
-                    Row(
-                        horizontalArrangement = Arrangement.Center,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        IconButton(
-                            onClick = onPreviousClick,
-                            enabled = controlsEnabled,
-                            modifier = Modifier.size(64.dp)
-                        ) {
-                            Icon(
-                                painter = painterResource(R.drawable.ic_skip_previous),
-                                contentDescription = stringResource(R.string.accessibility_previous_button),
-                                modifier = Modifier.size(36.dp)
-                            )
-                        }
-                        Spacer(modifier = Modifier.width(18.dp))
-                        IconButton(
-                            onClick = onPlayPauseClick,
-                            enabled = controlsEnabled,
-                            modifier = Modifier.size(80.dp)
-                        ) {
-                            Icon(
-                                painter = painterResource(
-                                    if (isPlaying) R.drawable.ic_pause else R.drawable.ic_play
-                                ),
-                                contentDescription = stringResource(
-                                    if (isPlaying) R.string.accessibility_pause_button
-                                    else R.string.accessibility_play_button
-                                ),
-                                modifier = Modifier.size(52.dp)
-                            )
-                        }
-                        Spacer(modifier = Modifier.width(18.dp))
-                        IconButton(
-                            onClick = onNextClick,
-                            enabled = controlsEnabled,
-                            modifier = Modifier.size(64.dp)
-                        ) {
-                            Icon(
-                                painter = painterResource(R.drawable.ic_skip_next),
-                                contentDescription = stringResource(R.string.accessibility_next_button),
-                                modifier = Modifier.size(36.dp)
-                            )
-                        }
-                    }
                 }
 
-                // Volume stays available, at the foot of the same column.
-                VolumeSlider(
-                    muted = muted,
-                    onMuteToggle = onMuteToggle,
-                    volume = volume,
-                    onVolumeChange = onVolumeChange,
-                    enabled = controlsEnabled,
-                    accentColor = accentColor
-                )
+                // Bare icons, at the foot of the column: the transport the
+                // device's own player shows under the artwork. Discs behind them
+                // would read as buttons rather than as playback.
+                Row(
+                    horizontalArrangement = Arrangement.Center,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    IconButton(
+                        onClick = onPreviousClick,
+                        enabled = controlsEnabled,
+                        modifier = Modifier.size(64.dp)
+                    ) {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_skip_previous),
+                            contentDescription = stringResource(R.string.accessibility_previous_button),
+                            modifier = Modifier.size(36.dp)
+                        )
+                    }
+                    Spacer(modifier = Modifier.width(18.dp))
+                    IconButton(
+                        onClick = onPlayPauseClick,
+                        enabled = controlsEnabled,
+                        modifier = Modifier.size(80.dp)
+                    ) {
+                        Icon(
+                            painter = painterResource(
+                                if (isPlaying) R.drawable.ic_pause else R.drawable.ic_play
+                            ),
+                            contentDescription = stringResource(
+                                if (isPlaying) R.string.accessibility_pause_button
+                                else R.string.accessibility_play_button
+                            ),
+                            modifier = Modifier.size(52.dp)
+                        )
+                    }
+                    Spacer(modifier = Modifier.width(18.dp))
+                    IconButton(
+                        onClick = onNextClick,
+                        enabled = controlsEnabled,
+                        modifier = Modifier.size(64.dp)
+                    ) {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_skip_next),
+                            contentDescription = stringResource(R.string.accessibility_next_button),
+                            modifier = Modifier.size(36.dp)
+                        )
+                    }
+                }
             }
 
             Spacer(modifier = Modifier.width(24.dp))
@@ -679,23 +671,21 @@ private fun NowPlayingLandscape(
                     Spacer(modifier = Modifier.weight(1f))
                 }
 
-                Spacer(modifier = Modifier.height(6.dp))
+                Spacer(modifier = Modifier.height(14.dp))
 
-                TrackProgressBar(
+                ThinProgress(
                     positionMs = positionMs,
                     durationMs = durationMs,
-                    playbackSpeed = playbackSpeed,
                     accentColor = accentColor,
-                    positionUpdatedAt = positionUpdatedAt,
-                    seekable = seekable,
+                    enabled = seekable,
                     onSeek = onSeek
                 )
 
-                Spacer(modifier = Modifier.height(4.dp))
+                Spacer(modifier = Modifier.height(10.dp))
 
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.Center,
+                    horizontalArrangement = Arrangement.SpaceEvenly,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     IconButton(onClick = onLyricsClick, modifier = Modifier.size(52.dp)) {
@@ -705,7 +695,6 @@ private fun NowPlayingLandscape(
                             modifier = Modifier.size(28.dp)
                         )
                     }
-                    Spacer(modifier = Modifier.width(28.dp))
                     IconButton(
                         onClick = onSwitchGroupClick,
                         enabled = controlsEnabled,
@@ -717,7 +706,6 @@ private fun NowPlayingLandscape(
                             modifier = Modifier.size(28.dp)
                         )
                     }
-                    Spacer(modifier = Modifier.width(28.dp))
                     IconButton(
                         onClick = onToggleFavorite,
                         modifier = Modifier.size(52.dp)
@@ -736,6 +724,62 @@ private fun NowPlayingLandscape(
                 }
             }
         }
+    }
+}
+
+/**
+ * A hairline progress bar with a dot where the track is.
+ *
+ * The player on this device draws the position as one line under the words
+ * rather than as a bar with a time either side, so this is the only part of the
+ * old progress row that survives here. Tapping it seeks when the stream allows.
+ */
+@Composable
+private fun ThinProgress(
+    positionMs: Long,
+    durationMs: Long,
+    accentColor: Color?,
+    enabled: Boolean,
+    onSeek: (Long) -> Unit
+) {
+    val frac = if (durationMs > 0L) {
+        (positionMs.toFloat() / durationMs.toFloat()).coerceIn(0f, 1f)
+    } else 0f
+    val track = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.3f)
+    val fill = accentColor ?: MaterialTheme.colorScheme.primary
+
+    BoxWithConstraints(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(20.dp)
+            .pointerInput(enabled, durationMs) {
+                if (!enabled || durationMs <= 0L) return@pointerInput
+                detectTapGestures { offset ->
+                    val ratio = (offset.x / size.width).coerceIn(0f, 1f)
+                    onSeek((ratio * durationMs).toLong())
+                }
+            },
+        contentAlignment = Alignment.CenterStart
+    ) {
+        val width = maxWidth
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(2.dp)
+                .background(track, RoundedCornerShape(1.dp))
+        )
+        Box(
+            modifier = Modifier
+                .fillMaxWidth(frac)
+                .height(2.dp)
+                .background(fill, RoundedCornerShape(1.dp))
+        )
+        Box(
+            modifier = Modifier
+                .offset(x = (width * frac) - 4.dp)
+                .size(8.dp)
+                .background(fill, CircleShape)
+        )
     }
 }
 
