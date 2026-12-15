@@ -19,6 +19,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -698,7 +700,7 @@ private fun NowPlayingLandscape(
                 ) {
                     IconButton(onClick = onLyricsClick, modifier = Modifier.size(52.dp)) {
                         Icon(
-                            imageVector = androidx.compose.material.icons.Icons.AutoMirrored.Filled.List,
+                            imageVector = Icons.AutoMirrored.Filled.List,
                             contentDescription = stringResource(R.string.lyrics_button),
                             modifier = Modifier.size(28.dp)
                         )
@@ -731,6 +733,75 @@ private fun NowPlayingLandscape(
                             else MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
+                }
+            }
+        }
+    }
+}
+
+/**
+ * The lyric column for the now-playing screen.
+ *
+ * Left aligned and scrolled so the line being sung sits in the middle, with the
+ * neighbouring lines dimmed: the same shape as the panel, minus the sheet.
+ */
+@Composable
+private fun InlineLyrics(
+    state: LyricsQueueUiState,
+    modifier: Modifier = Modifier
+) {
+    val lines = state.lyrics.lines.map { it.text }
+    val listState = rememberLazyListState()
+    val density = LocalDensity.current
+    val centreOffsetPx = with(density) { (-120).dp.roundToPx() }
+
+    LaunchedEffect(state.currentLine) {
+        if (state.currentLine in lines.indices) {
+            runCatching { listState.animateScrollToItem(state.currentLine, scrollOffset = centreOffsetPx) }
+        }
+    }
+
+    Box(modifier = modifier.fillMaxWidth().clipToBounds()) {
+        when {
+            state.phase == com.sendspindroid.lyrics.LyricsQueuePhase.ERROR ||
+                state.lyricsState == LyricsState.ERROR -> Text(
+                text = state.lyricsError
+                    ?: state.statusMessage
+                    ?: stringResource(R.string.lyrics_empty),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+
+            state.lyricsState == LyricsState.LOADING -> Text(
+                text = stringResource(R.string.lyrics_loading),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+
+            lines.isEmpty() -> Text(
+                text = if (state.lyrics.plain.isNotBlank()) state.lyrics.plain
+                else stringResource(R.string.lyrics_empty),
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+
+            else -> LazyColumn(
+                state = listState,
+                modifier = Modifier.fillMaxSize(),
+                verticalArrangement = Arrangement.spacedBy(22.dp),
+                contentPadding = PaddingValues(vertical = 150.dp)
+            ) {
+                items(count = lines.size) { index ->
+                    val isCurrent = index == state.currentLine
+                    Text(
+                        text = lines[index],
+                        style = if (isCurrent) MaterialTheme.typography.titleLarge
+                        else MaterialTheme.typography.bodyLarge,
+                        fontWeight = if (isCurrent) FontWeight.Bold else FontWeight.Normal,
+                        color = if (isCurrent) MaterialTheme.colorScheme.primary
+                        else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.55f),
+                        modifier = Modifier.fillMaxWidth()
+                    )
                 }
             }
         }
