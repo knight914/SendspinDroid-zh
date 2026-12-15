@@ -127,8 +127,7 @@ fun LyricsQueueSheetContent(
                 state = state,
                 onPlayPause = onPlayPause,
                 onNext = onNext,
-                onPrevious = onPrevious,
-                onToggleFavorite = onToggleFavorite
+                onPrevious = onPrevious
             )
 
             Spacer(modifier = Modifier.width(28.dp))
@@ -159,28 +158,33 @@ fun LyricsQueueSheetContent(
                     InlineMessage(text = it, isError = true, action = null, onAction = null)
                 }
 
-                when (tab) {
-                    0 -> LyricsBlock(state = state, onRetry = onRetry)
-                    else -> QueueBlock(state = state, onRetry = onRetry, onPlayIndex = onPlayIndex)
+                Box(modifier = Modifier.weight(1f)) {
+                    when (tab) {
+                        0 -> LyricsBlock(state = state, onRetry = onRetry)
+                        else -> QueueBlock(state = state, onRetry = onRetry, onPlayIndex = onPlayIndex)
+                    }
+                }
+
+                // The player puts its secondary controls in one row under the
+                // words; the position of the track belongs there too, since the
+                // lyric column next to it is what people read.
+                if (tab == 0) {
+                    Spacer(modifier = Modifier.height(8.dp))
+                    ProgressAndActions(state = state, onToggleFavorite = onToggleFavorite)
                 }
             }
         }
     }
 }
 
-/** Artwork, title, progress and transport: everything but the words. */
+/** Artwork, title and the three transport buttons: the left half of the player. */
 @Composable
 private fun NowPlayingPane(
     state: LyricsQueueUiState,
     onPlayPause: () -> Unit,
     onNext: () -> Unit,
-    onPrevious: () -> Unit,
-    onToggleFavorite: () -> Unit
+    onPrevious: () -> Unit
 ) {
-    // Centred as one block, the way the stock player sits in the middle of the
-    // screen: artwork, the track it belongs to, then the transport. Fixed gaps
-    // rather than weights, so a taller screen grows the margins evenly instead
-    // of stretching one seam.
     Column(
         modifier = Modifier
             .width(360.dp)
@@ -238,59 +242,25 @@ private fun NowPlayingPane(
             )
         }
 
-        Spacer(modifier = Modifier.height(26.dp))
+        Spacer(modifier = Modifier.height(22.dp))
 
-        val frac = if (state.durationMs > 0L)
-            (state.positionMs.toFloat() / state.durationMs.toFloat()).coerceIn(0f, 1f) else 0f
-        LinearProgressIndicator(
-            progress = { frac },
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(3.dp)
-                .clip(RoundedCornerShape(2.dp))
-        )
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(top = 6.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(
-                text = formatDuration(state.positionMs),
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            Spacer(modifier = Modifier.weight(1f))
-            Text(
-                text = formatDuration(state.durationMs),
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
-
-        Spacer(modifier = Modifier.height(12.dp))
-
+        // Bare icons, no circles behind them: the player on this device draws its
+        // transport the same way, and a filled shape there competes with the
+        // artwork for attention.
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.Center,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            TransportButton(
-                icon = R.drawable.ic_skip_previous,
-                description = stringResource(R.string.lyrics_prev),
-                onClick = onPrevious
-            )
-            Spacer(modifier = Modifier.width(10.dp))
-            // The play/pause button is the one a finger goes to without looking,
-            // so it is filled and larger than its neighbours.
-            IconButton(
-                onClick = onPlayPause,
-                modifier = Modifier.size(64.dp),
-                colors = IconButtonDefaults.filledIconButtonColors(
-                    containerColor = MaterialTheme.colorScheme.primary,
-                    contentColor = MaterialTheme.colorScheme.onPrimary
+            IconButton(onClick = onPrevious, modifier = Modifier.size(64.dp)) {
+                Icon(
+                    painter = painterResource(R.drawable.ic_skip_previous),
+                    contentDescription = stringResource(R.string.lyrics_prev),
+                    modifier = Modifier.size(36.dp)
                 )
-            ) {
+            }
+            Spacer(modifier = Modifier.width(20.dp))
+            IconButton(onClick = onPlayPause, modifier = Modifier.size(80.dp)) {
                 Icon(
                     painter = painterResource(
                         if (state.isPlaying) R.drawable.ic_pause else R.drawable.ic_play
@@ -298,41 +268,68 @@ private fun NowPlayingPane(
                     contentDescription = stringResource(
                         if (state.isPlaying) R.string.lyrics_pause else R.string.lyrics_play
                     ),
-                    modifier = Modifier.size(34.dp)
+                    modifier = Modifier.size(52.dp)
                 )
             }
-            Spacer(modifier = Modifier.width(10.dp))
-            TransportButton(
-                icon = R.drawable.ic_skip_next,
-                description = stringResource(R.string.lyrics_next),
-                onClick = onNext
-            )
-            Spacer(modifier = Modifier.width(10.dp))
-            // A plain `clickable` box rather than an IconButton: the icon button
-            // at the end of this row swallowed its taps on the device (no ripple,
-            // no callback), and the touch target is the same either way.
-            Box(
-                modifier = Modifier
-                    .size(56.dp)
-                    .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f))
-                    .clickable(onClick = onToggleFavorite),
-                contentAlignment = Alignment.Center
-            ) {
+            Spacer(modifier = Modifier.width(20.dp))
+            IconButton(onClick = onNext, modifier = Modifier.size(64.dp)) {
                 Icon(
-                    painter = painterResource(
-                        if (state.isFavorite) R.drawable.ic_favorite
-                        else R.drawable.ic_favorite_border
-                    ),
-                    contentDescription = stringResource(
-                        if (state.isFavorite) R.string.lyrics_unfavorite
-                        else R.string.lyrics_favorite
-                    ),
-                    modifier = Modifier.size(28.dp),
-                    tint = if (state.isFavorite) MaterialTheme.colorScheme.primary
-                    else MaterialTheme.colorScheme.onSurfaceVariant
+                    painter = painterResource(R.drawable.ic_skip_next),
+                    contentDescription = stringResource(R.string.lyrics_next),
+                    modifier = Modifier.size(36.dp)
                 )
             }
+        }
+    }
+}
+
+/** Position of the track plus the favourite, under the words. */
+@Composable
+private fun ProgressAndActions(
+    state: LyricsQueueUiState,
+    onToggleFavorite: () -> Unit
+) {
+    val frac = if (state.durationMs > 0L)
+        (state.positionMs.toFloat() / state.durationMs.toFloat()).coerceIn(0f, 1f) else 0f
+    LinearProgressIndicator(
+        progress = { frac },
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(3.dp)
+            .clip(RoundedCornerShape(2.dp))
+    )
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(top = 6.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            text = formatDuration(state.positionMs),
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        Spacer(modifier = Modifier.weight(1f))
+        Text(
+            text = formatDuration(state.durationMs),
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        Spacer(modifier = Modifier.width(16.dp))
+        IconButton(onClick = onToggleFavorite, modifier = Modifier.size(44.dp)) {
+            Icon(
+                painter = painterResource(
+                    if (state.isFavorite) R.drawable.ic_favorite
+                    else R.drawable.ic_favorite_border
+                ),
+                contentDescription = stringResource(
+                    if (state.isFavorite) R.string.lyrics_unfavorite
+                    else R.string.lyrics_favorite
+                ),
+                modifier = Modifier.size(26.dp),
+                tint = if (state.isFavorite) MaterialTheme.colorScheme.primary
+                else MaterialTheme.colorScheme.onSurfaceVariant
+            )
         }
     }
 }
@@ -392,9 +389,7 @@ private fun LyricsBlock(
             if (state.lyrics.lines.isEmpty()) {
                 // Plain lyrics: no timings, so nothing to highlight.
                 LazyColumn(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(max = 420.dp),
+                    modifier = Modifier.fillMaxSize(),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     item {
@@ -436,18 +431,19 @@ private fun TimedLyrics(
         }
     }
 
-    Column(modifier = Modifier.fillMaxWidth()) {
+    Column(modifier = Modifier.fillMaxSize()) {
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .heightIn(min = 240.dp, max = 420.dp)
+                .weight(1f)
+                .fillMaxHeight()
                 .clipToBounds()
                 .clickable { follow = !follow }
         ) {
             LazyColumn(
                 state = listState,
                 modifier = Modifier.fillMaxSize(),
-                verticalArrangement = Arrangement.spacedBy(14.dp),
+                verticalArrangement = Arrangement.spacedBy(22.dp),
                 // Half a screen of padding above and below, so the line being
                 // sung can sit in the middle with its neighbours both sides.
                 contentPadding = PaddingValues(top = 120.dp, bottom = 130.dp)
@@ -459,12 +455,15 @@ private fun TimedLyrics(
                         style = if (isCurrent) MaterialTheme.typography.titleLarge
                         else MaterialTheme.typography.bodyLarge,
                         fontWeight = if (isCurrent) FontWeight.Bold else FontWeight.Normal,
-                        textAlign = TextAlign.Center,
+                        // Left aligned like the player on this device: the eye
+                        // scans the starting edge, and a centred column shifts
+                        // every line's first character as the lyrics change.
+                        textAlign = TextAlign.Start,
                         color = if (isCurrent) MaterialTheme.colorScheme.primary
                         else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = if (follow) 0.5f else 0.85f),
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 12.dp)
+                            .padding(horizontal = 4.dp)
                     )
                 }
             }
@@ -496,7 +495,7 @@ private fun TimedLyrics(
                 if (follow) R.string.lyrics_following else R.string.lyrics_follow_paused
             ),
             style = MaterialTheme.typography.labelSmall,
-            textAlign = TextAlign.Center,
+            textAlign = TextAlign.Start,
             color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
             modifier = Modifier
                 .fillMaxWidth()
@@ -537,9 +536,7 @@ private fun QueueBlock(
         )
 
         else -> LazyColumn(
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(max = 420.dp)
+            modifier = Modifier.fillMaxSize()
         ) {
             items(items = state.rows, key = { it.index }) { row ->
                 QueueRowItem(
