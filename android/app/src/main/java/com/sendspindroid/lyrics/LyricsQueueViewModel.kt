@@ -41,7 +41,9 @@ data class QueueRow(
     val artist: String,
     val durationMs: Long,
     val uri: String,
-    val isCurrent: Boolean
+    val isCurrent: Boolean,
+    /** Artwork for the row, "" when the provider has none. */
+    val coverUrl: String = ""
 )
 
 /**
@@ -559,6 +561,7 @@ class LyricsQueueViewModel : ViewModel() {
             }
             return
         }
+        val settings = currentSettings()
         _state.update {
             it.copy(
                 rowsLoading = false,
@@ -570,7 +573,8 @@ class LyricsQueueViewModel : ViewModel() {
                         artist = track.artist,
                         durationMs = track.durationMs,
                         uri = track.uri,
-                        isCurrent = track.index == playingIndex
+                        isCurrent = track.index == playingIndex,
+                        coverUrl = coverUrlFor(settings, track)
                     )
                 }
             )
