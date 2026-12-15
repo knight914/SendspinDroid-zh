@@ -36,6 +36,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
@@ -552,7 +553,22 @@ private fun NowPlayingLandscape(
     onToggleFavorite: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
-    BoxWithConstraints(modifier = modifier.fillMaxSize().padding(horizontal = 24.dp, vertical = if (compactHeight) 12.dp else 16.dp)) {
+    // The player on this device tints the whole screen with the artwork's colour,
+    // strongest at the top. The same wash here keeps the two halves from
+    // reading as separate panels.
+    val wash = accentColor ?: MaterialTheme.colorScheme.primary
+    BoxWithConstraints(
+        modifier = modifier
+            .fillMaxSize()
+            .background(
+                Brush.verticalGradient(
+                    0f to wash.copy(alpha = 0.34f),
+                    0.45f to wash.copy(alpha = 0.14f),
+                    1f to Color.Transparent
+                )
+            )
+            .padding(horizontal = 24.dp, vertical = if (compactHeight) 12.dp else 16.dp)
+    ) {
         val width = maxWidth
 
         Row(modifier = Modifier.fillMaxSize()) {
@@ -663,6 +679,23 @@ private fun NowPlayingLandscape(
             // Right: the words, the position of the track, and the secondary
             // actions in one row under them.
             Column(modifier = Modifier.weight(0.58f).fillMaxHeight()) {
+                // "Title - Artist", the line above the words on this device.
+                val notPlaying = stringResource(R.string.not_playing)
+                val titleLine = metadata.title.ifEmpty { notPlaying } +
+                    if (metadata.artist.isNotEmpty()) " - ${metadata.artist}" else ""
+                Text(
+                    text = titleLine,
+                    fontSize = 21.sp,
+                    lineHeight = 28.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.onBackground,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.fillMaxWidth()
+                )
+
+                Spacer(modifier = Modifier.height(16.dp))
+
                 if (lyricsState != null) {
                     InlineLyrics(
                         state = lyricsState,
@@ -833,18 +866,20 @@ private fun InlineLyrics(
             else -> LazyColumn(
                 state = listState,
                 modifier = Modifier.fillMaxSize(),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-                contentPadding = PaddingValues(vertical = 150.dp)
+                verticalArrangement = Arrangement.spacedBy(26.dp),
+                contentPadding = PaddingValues(vertical = 90.dp)
             ) {
                 items(count = lines.size) { index ->
                     val isCurrent = index == state.currentLine
                     Text(
                         text = lines[index],
                         fontSize = if (isCurrent) 27.sp else 22.sp,
-                        lineHeight = if (isCurrent) 36.sp else 30.sp,
+                        lineHeight = if (isCurrent) 34.sp else 30.sp,
                         fontWeight = if (isCurrent) FontWeight.Bold else FontWeight.Normal,
-                        color = if (isCurrent) MaterialTheme.colorScheme.primary
-                        else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.55f),
+                        // White when sung, like the player: the artwork's wash
+                        // behind it already carries the colour.
+                        color = if (isCurrent) MaterialTheme.colorScheme.onBackground
+                        else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
                         modifier = Modifier.fillMaxWidth()
                     )
                 }
