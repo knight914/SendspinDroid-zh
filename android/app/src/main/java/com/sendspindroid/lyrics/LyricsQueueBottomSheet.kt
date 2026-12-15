@@ -82,13 +82,6 @@ class LyricsQueueBottomSheet : BottomSheetDialogFragment() {
             // panel wants the full width.
             maxWidth = ViewGroup.LayoutParams.MATCH_PARENT
         }
-        // A BottomSheetDialog caps its width on a large screen; the lyric column
-        // wants the whole width so the singing line is centred on the device,
-        // not in a phone-sized column in the middle of it.
-        dialog?.window?.setLayout(
-            ViewGroup.LayoutParams.MATCH_PARENT,
-            ViewGroup.LayoutParams.WRAP_CONTENT
-        )
         viewModel.start()
     }
 
