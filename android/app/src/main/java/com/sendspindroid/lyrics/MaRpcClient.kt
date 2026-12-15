@@ -9,7 +9,6 @@ import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
-import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.put
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
@@ -54,6 +53,47 @@ data class MaSettings(val baseUrl: String, val token: String) {
 /** A Music Assistant error response, or a transport failure worth showing inline. */
 class MaRpcException(message: String) : IOException(message)
 
+/** The JSON parser settings every call uses: extra fields must not break it. */
+internal val maJson = Json {
+    ignoreUnknownKeys = true
+    isLenient = true
+}
+
+/**
+ * The `result` of one Music Assistant reply.
+ *
+ * Two shapes reach this function. The HTTP endpoint answers with the bare
+ * result -- an array for `player_queues/all`, an object for
+ * `get_active_queue` -- while a JSON-RPC envelope (`{"message_id", "result",
+ * "error_code"}`) is still accepted, because that is what an error path or a
+ * proxy in front of the server may produce. An envelope, and only an envelope,
+ * carries `error_code`, which becomes a [MaRpcException].
+ */
+/** Reads a string from a JSON primitive, "" when the value is not a string. */
+internal fun JsonPrimitive.contentOrNullSafe(): String? =
+    if (isString) content else content.takeIf { it != "null" }
+
+internal fun unwrapRpcResult(payload: String, command: String = ""): JsonElement {
+    val element = try {
+        maJson.parseToJsonElement(payload)
+    } catch (e: Exception) {
+        throw MaRpcException(
+            if (command.isBlank()) "Music Assistant sent a response that is not JSON"
+            else "Music Assistant sent a response that is not JSON ($command)"
+        )
+    }
+    val root = element as? JsonObject
+    if (root == null || (!root.containsKey("result") && !root.containsKey("error_code"))) {
+        return element
+    }
+    val errorCode = root["error_code"]
+    if (errorCode != null && errorCode !is JsonNull) {
+        val details = (root["details"] as? JsonPrimitive)?.contentOrNullSafe().orEmpty()
+        throw MaRpcException(details.ifBlank { "Music Assistant rejected ${command.ifBlank { "the request" }}" })
+    }
+    return root["result"] ?: JsonNull
+}
+
 /**
  * Minimal Music Assistant client over its HTTP JSON-RPC endpoint.
  *
@@ -87,11 +127,6 @@ class MaRpcClient(private val settings: MaSettings) {
         }
 
         private val mediaType = "application/json; charset=utf-8".toMediaType()
-
-        private val json = Json {
-            ignoreUnknownKeys = true
-            isLenient = true
-        }
 
         /** Message ids only have to be unique per session; a counter is enough. */
         private val idLock = Any()
@@ -149,27 +184,19 @@ class MaRpcClient(private val settings: MaSettings) {
             throw MaRpcException("Music Assistant returned HTTP $code")
         }
 
-        val root = try {
-            json.parseToJsonElement(payload).jsonObject
-        } catch (e: Exception) {
+        val element = try {
+            unwrapRpcResult(payload, command)
+        } catch (e: MaRpcException) {
             // The payload of a failed parse is the only evidence of what the
             // server actually sent, so the first bytes go to the log.
             android.util.Log.w(
                 TAG,
-                "Non-JSON body for '$command' (len=${payload.length}, " +
+                "Unparseable body for '$command' (len=${payload.length}, " +
                     "code=$code, type=$contentType): ${payload.take(120)}"
             )
-            throw MaRpcException("Music Assistant sent a response that is not JSON")
+            throw e
         }
-
-        val errorCode = root["error_code"]
-        if (errorCode != null && errorCode !is JsonNull) {
-            val details = (root["details"] as? JsonPrimitive)?.contentOrNullSafe().orEmpty()
-            val message = details.ifBlank { "Music Assistant rejected $command" }
-            throw MaRpcException(message)
-        }
-
-        return root["result"] ?: JsonNull
+        return element
     }
 
     /** `result` as an array of objects, or empty when it is not one. */
@@ -178,7 +205,4 @@ class MaRpcClient(private val settings: MaSettings) {
             ?.mapNotNull { it as? JsonObject }
             ?: emptyList()
 
-    /** Reads a string from a JSON primitive, "" when the value is not a string. */
-    private fun JsonPrimitive.contentOrNullSafe(): String? =
-        if (isString) content else content.takeIf { it != "null" }
 }
