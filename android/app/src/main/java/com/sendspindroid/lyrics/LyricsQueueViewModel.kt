@@ -187,22 +187,44 @@ class LyricsQueueViewModel : ViewModel() {
 
     /** Play or pause the queue this panel is showing. */
     fun togglePlayPause() {
-        Log.d(TAG, "togglePlayPause queue=${queueId} inflight=${_state.value.operationInFlight} phase=${_state.value.phase}")
         val queue = queueId ?: return
-        runControl { MaQueueService(MaRpcClient(currentSettings())).playPause(queue) }
+        runControl { service -> service.playPause(queue) }
     }
 
     /** Skips to the next entry, honouring the queue's shuffle and repeat. */
     fun skipNext() {
-        Log.d(TAG, "skipNext queue=${queueId} inflight=${_state.value.operationInFlight}")
         val queue = queueId ?: return
-        runControl { MaQueueService(MaRpcClient(currentSettings())).skipNext(queue) }
+        runControl { service ->
+            // `next` is the honest command - it is what the queue's shuffle and
+            // repeat apply to - but a provider that cannot start the following
+            // track answers 500 and leaves the queue where it was. Stepping the
+            // index is the fallback that still moves.
+            try {
+                service.skipNext(queue)
+            } catch (e: MaRpcException) {
+                Log.w(TAG, "next failed, stepping the index instead", e)
+                service.playIndex(queue, nextIndex(+1), null)
+            }
+        }
     }
 
     /** Goes back one entry. */
     fun skipPrevious() {
         val queue = queueId ?: return
-        runControl { MaQueueService(MaRpcClient(currentSettings())).skipPrevious(queue) }
+        runControl { service ->
+            try {
+                service.skipPrevious(queue)
+            } catch (e: MaRpcException) {
+                Log.w(TAG, "previous failed, stepping the index instead", e)
+                service.playIndex(queue, nextIndex(-1), null)
+            }
+        }
+    }
+
+    /** The playing row's index moved by [delta], or -1 when there is nothing to move to. */
+    private fun nextIndex(delta: Int): Int {
+        val current = _state.value.rows.firstOrNull { it.isCurrent }?.index ?: return -1
+        return current + delta
     }
 
     /** Adds the current track to the favourites, or takes it out. */
@@ -210,9 +232,9 @@ class LyricsQueueViewModel : ViewModel() {
         val queue = queueId ?: return
         if (_state.value.trackTitle.isBlank()) return
         val favorite = !_state.value.isFavorite
-        runControl {
-            val service = MaQueueService(MaRpcClient(currentSettings()))
-            val current = currentTrack(service, queue) ?: throw MaRpcException("Music Assistant has no current track")
+        runControl { service ->
+            val current = currentTrack(service, queue)
+                ?: throw MaRpcException("Music Assistant has no current track")
             service.setFavorite(current, favorite)
         }
     }
@@ -224,16 +246,15 @@ class LyricsQueueViewModel : ViewModel() {
      * refusal is shown inline rather than thrown away, and the next poll puts
      * the panel back in step with the server either way.
      */
-    private fun runControl(block: suspend () -> Unit) {
-        if (_state.value.operationInFlight) {
-            Log.d(TAG, "runControl skipped: another operation is in flight")
-            return
-        }
+    private fun runControl(block: suspend (MaQueueService) -> Unit) {
+        if (_state.value.operationInFlight) return
+        val settings = currentSettings()
+        val service = MaQueueService(MaRpcClient(settings))
         _state.update { it.copy(operationInFlight = true, actionError = null) }
         viewModelScope.launch {
             val failure = withContext(Dispatchers.IO) {
                 try {
-                    block()
+                    block(service)
                     null
                 } catch (e: CancellationException) {
                     throw e

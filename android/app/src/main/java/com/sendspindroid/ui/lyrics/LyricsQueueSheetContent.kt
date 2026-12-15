@@ -182,143 +182,150 @@ private fun NowPlayingPane(
         // rather than the controls floating halfway up a tall screen.
         verticalArrangement = Arrangement.SpaceBetween
     ) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .aspectRatio(1f)
-                .clip(RoundedCornerShape(16.dp))
-                .background(MaterialTheme.colorScheme.surfaceVariant),
-            contentAlignment = Alignment.Center
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            if (state.coverUrl.isNotBlank()) {
-                AsyncImage(
-                    model = state.coverUrl,
-                    contentDescription = stringResource(R.string.lyrics_cover),
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier.fillMaxSize()
-                )
-            } else {
-                Icon(
-                    painter = painterResource(R.drawable.ic_music_note),
-                    contentDescription = null,
-                    modifier = Modifier.size(64.dp),
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
-                )
-            }
-        }
-
-        Spacer(modifier = Modifier.height(16.dp))
-
-        Text(
-            text = state.trackTitle.ifBlank { stringResource(R.string.not_playing) },
-            style = MaterialTheme.typography.titleLarge,
-            fontWeight = FontWeight.Bold,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.fillMaxWidth()
-        )
-        if (state.trackArtist.isNotBlank()) {
-            Text(
-                text = state.trackArtist,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                textAlign = TextAlign.Center,
+            Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(top = 4.dp)
-            )
-        }
-
-        }
-
-        Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
-        val frac = if (state.durationMs > 0L)
-            (state.positionMs.toFloat() / state.durationMs.toFloat()).coerceIn(0f, 1f) else 0f
-        LinearProgressIndicator(
-            progress = { frac },
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(3.dp)
-                .clip(RoundedCornerShape(2.dp))
-        )
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(top = 6.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(
-                text = formatDuration(state.positionMs),
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            Spacer(modifier = Modifier.weight(1f))
-            Text(
-                text = formatDuration(state.durationMs),
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
-
-        Spacer(modifier = Modifier.height(10.dp))
-
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.Center,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            TransportButton(
-                icon = R.drawable.ic_skip_previous,
-                description = stringResource(R.string.lyrics_prev),
-                onClick = onPrevious
-            )
-            Spacer(modifier = Modifier.width(10.dp))
-            // The play/pause button is the one thing a finger goes to without
-            // looking, so it is filled and larger than its neighbours.
-            IconButton(
-                onClick = onPlayPause,
-                modifier = Modifier.size(64.dp),
-                colors = IconButtonDefaults.filledIconButtonColors(
-                    containerColor = MaterialTheme.colorScheme.primary,
-                    contentColor = MaterialTheme.colorScheme.onPrimary
-                )
+                    .aspectRatio(1f)
+                    .clip(RoundedCornerShape(16.dp))
+                    .background(MaterialTheme.colorScheme.surfaceVariant),
+                contentAlignment = Alignment.Center
             ) {
-                Icon(
-                    painter = painterResource(
-                        if (state.isPlaying) R.drawable.ic_pause else R.drawable.ic_play
-                    ),
-                    contentDescription = stringResource(
-                        if (state.isPlaying) R.string.lyrics_pause else R.string.lyrics_play
-                    ),
-                    modifier = Modifier.size(34.dp)
-                )
+                if (state.coverUrl.isNotBlank()) {
+                    AsyncImage(
+                        model = state.coverUrl,
+                        contentDescription = stringResource(R.string.lyrics_cover),
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.fillMaxSize()
+                    )
+                } else {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_music_note),
+                        contentDescription = null,
+                        modifier = Modifier.size(64.dp),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
+                    )
+                }
             }
-            Spacer(modifier = Modifier.width(10.dp))
-            TransportButton(
-                icon = R.drawable.ic_skip_next,
-                description = stringResource(R.string.lyrics_next),
-                onClick = onNext
+
+            Spacer(modifier = Modifier.height(16.dp))
+
+            Text(
+                text = state.trackTitle.ifBlank { stringResource(R.string.not_playing) },
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Bold,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth()
             )
-            Spacer(modifier = Modifier.width(6.dp))
-            IconButton(onClick = onToggleFavorite) {
-                Icon(
-                    painter = painterResource(
-                        if (state.isFavorite) R.drawable.ic_favorite else R.drawable.ic_favorite_border
-                    ),
-                    contentDescription = stringResource(
-                        if (state.isFavorite) R.string.lyrics_unfavorite else R.string.lyrics_favorite
-                    ),
-                    tint = if (state.isFavorite) MaterialTheme.colorScheme.primary
-                    else MaterialTheme.colorScheme.onSurfaceVariant
+            if (state.trackArtist.isNotBlank()) {
+                Text(
+                    text = state.trackArtist,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 4.dp)
                 )
             }
         }
 
-        Spacer(modifier = Modifier.height(4.dp))
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            val frac = if (state.durationMs > 0L)
+                (state.positionMs.toFloat() / state.durationMs.toFloat()).coerceIn(0f, 1f) else 0f
+            LinearProgressIndicator(
+                progress = { frac },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(3.dp)
+                    .clip(RoundedCornerShape(2.dp))
+            )
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 6.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = formatDuration(state.positionMs),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Spacer(modifier = Modifier.weight(1f))
+                Text(
+                    text = formatDuration(state.durationMs),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+
+            Spacer(modifier = Modifier.height(10.dp))
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.Center,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                TransportButton(
+                    icon = R.drawable.ic_skip_previous,
+                    description = stringResource(R.string.lyrics_prev),
+                    onClick = onPrevious
+                )
+                Spacer(modifier = Modifier.width(10.dp))
+                // The play/pause button is the one thing a finger goes to without
+                // looking, so it is filled and larger than its neighbours.
+                IconButton(
+                    onClick = onPlayPause,
+                    modifier = Modifier.size(64.dp),
+                    colors = IconButtonDefaults.filledIconButtonColors(
+                        containerColor = MaterialTheme.colorScheme.primary,
+                        contentColor = MaterialTheme.colorScheme.onPrimary
+                    )
+                ) {
+                    Icon(
+                        painter = painterResource(
+                            if (state.isPlaying) R.drawable.ic_pause else R.drawable.ic_play
+                        ),
+                        contentDescription = stringResource(
+                            if (state.isPlaying) R.string.lyrics_pause else R.string.lyrics_play
+                        ),
+                        modifier = Modifier.size(34.dp)
+                    )
+                }
+                Spacer(modifier = Modifier.width(10.dp))
+                TransportButton(
+                    icon = R.drawable.ic_skip_next,
+                    description = stringResource(R.string.lyrics_next),
+                    onClick = onNext
+                )
+                Spacer(modifier = Modifier.width(10.dp))
+                IconButton(onClick = onToggleFavorite) {
+                    Icon(
+                        painter = painterResource(
+                            if (state.isFavorite) R.drawable.ic_favorite
+                            else R.drawable.ic_favorite_border
+                        ),
+                        contentDescription = stringResource(
+                            if (state.isFavorite) R.string.lyrics_unfavorite
+                            else R.string.lyrics_favorite
+                        ),
+                        tint = if (state.isFavorite) MaterialTheme.colorScheme.primary
+                        else MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.height(4.dp))
         }
     }
 }
