@@ -573,15 +573,16 @@ private fun NowPlayingLandscape(
                     AlbumArtCard(
                         artworkSource = artworkSource,
                         isBuffering = isBuffering,
-                        modifier = Modifier.width(minOf(320.dp, width * 0.34f)),
-                        maxWidth = minOf(320.dp, width * 0.34f)
+                        modifier = Modifier.width(minOf(360.dp, width * 0.38f)),
+                        maxWidth = minOf(360.dp, width * 0.38f)
                     )
 
                     Spacer(modifier = Modifier.height(14.dp))
 
                     Text(
                         text = metadata.title.ifEmpty { stringResource(R.string.not_playing) },
-                        style = MaterialTheme.typography.titleLarge,
+                        fontSize = 30.sp,
+                        lineHeight = 38.sp,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onBackground,
                         textAlign = TextAlign.Center,
@@ -592,12 +593,12 @@ private fun NowPlayingLandscape(
                             .semantics { liveRegion = LiveRegionMode.Polite }
                     )
 
-                    val subtitle = buildMetadataString(metadata.artist, metadata.album, metadata.year)
-                    if (subtitle.isNotEmpty()) {
-                        Spacer(modifier = Modifier.height(2.dp))
+                    if (metadata.artist.isNotEmpty()) {
+                        Spacer(modifier = Modifier.height(6.dp))
                         Text(
-                            text = subtitle,
-                            style = MaterialTheme.typography.bodyMedium,
+                            text = metadata.artist,
+                            fontSize = 18.sp,
+                            lineHeight = 24.sp,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             textAlign = TextAlign.Center,
                             maxLines = 1,
@@ -832,15 +833,15 @@ private fun InlineLyrics(
             else -> LazyColumn(
                 state = listState,
                 modifier = Modifier.fillMaxSize(),
-                verticalArrangement = Arrangement.spacedBy(22.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
                 contentPadding = PaddingValues(vertical = 150.dp)
             ) {
                 items(count = lines.size) { index ->
                     val isCurrent = index == state.currentLine
                     Text(
                         text = lines[index],
-                        style = if (isCurrent) MaterialTheme.typography.titleLarge
-                        else MaterialTheme.typography.bodyLarge,
+                        fontSize = if (isCurrent) 27.sp else 22.sp,
+                        lineHeight = if (isCurrent) 36.sp else 30.sp,
                         fontWeight = if (isCurrent) FontWeight.Bold else FontWeight.Normal,
                         color = if (isCurrent) MaterialTheme.colorScheme.primary
                         else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.55f),
