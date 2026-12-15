@@ -546,133 +546,113 @@ private fun NowPlayingLandscape(
     onToggleFavorite: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
-    BoxWithConstraints(modifier = modifier.fillMaxSize().padding(horizontal = 24.dp, vertical = if (compactHeight) 16.dp else 24.dp)) {
+    BoxWithConstraints(modifier = modifier.fillMaxSize().padding(horizontal = 24.dp, vertical = if (compactHeight) 12.dp else 16.dp)) {
         val width = maxWidth
-        val height = maxHeight
-        Row(
-            modifier = Modifier.fillMaxSize(),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            // Left: Album Art (square, full height), leaving the controls at
-            // least 60% of a window that is barely wider than it is tall
-            AlbumArtCard(
-                artworkSource = artworkSource,
-                isBuffering = isBuffering,
-                modifier = Modifier.fillMaxHeight(),
-                maxWidth = minOf(340.dp, width * 0.3f)
-            )
 
-            Spacer(modifier = Modifier.width(24.dp))
-
-            // Right: Track Info + Controls, centred, scrolling when they do
-            // not fit. The minimum height gives the centring room to work in
-            // a scrolling column, which has no maximum.
+        Row(modifier = Modifier.fillMaxSize()) {
+            // Left: artwork, then what it is, then the transport - the stack the
+            // player on this device draws, with nothing else competing for the
+            // eye between them.
             Column(
                 modifier = Modifier
-                    .weight(1f)
-                    .verticalScroll(rememberScrollState())
-                    .heightIn(min = height),
+                    .weight(0.42f)
+                    .fillMaxHeight(),
                 horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Center
+                verticalArrangement = Arrangement.SpaceBetween
             ) {
-                // Track Title
-                Text(
-                    text = metadata.title.ifEmpty { stringResource(R.string.not_playing) },
-                    style = MaterialTheme.typography.headlineSmall,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onBackground,
-                    textAlign = TextAlign.Center,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                    letterSpacing = (-0.02).sp,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .semantics { liveRegion = LiveRegionMode.Polite }
-                )
-
-                Spacer(modifier = Modifier.height(6.dp))
-
-                // Artist / Album
-                val metadataText = buildMetadataString(metadata.artist, metadata.album, metadata.year)
-                if (metadataText.isNotEmpty()) {
-                    Text(
-                        text = metadataText,
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        textAlign = TextAlign.Center,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                }
-
-                // Album Artist
-                if (albumArtist != null) {
-                    Spacer(modifier = Modifier.height(2.dp))
-                    Text(
-                        text = stringResource(R.string.album_artist_label, albumArtist),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        textAlign = TextAlign.Center,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                }
-
-                // Group Name
-                if (groupName.isNotEmpty()) {
-                    Spacer(modifier = Modifier.height(4.dp))
-                    Text(
-                        text = stringResource(R.string.group_label, groupName),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.primary,
-                        textAlign = TextAlign.Center,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-
-                Spacer(modifier = Modifier.height(12.dp))
-
-                // Track Progress + Speed Control
-                Row(
+                Column(
                     modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.Center
+                    horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    TrackProgressBar(
-                        positionMs = positionMs,
-                        durationMs = durationMs,
-                        playbackSpeed = playbackSpeed,
-                        accentColor = accentColor,
-                        positionUpdatedAt = positionUpdatedAt,
-                        seekable = seekable,
-                        onSeek = onSeek
+                    AlbumArtCard(
+                        artworkSource = artworkSource,
+                        isBuffering = isBuffering,
+                        modifier = Modifier.width(minOf(320.dp, width * 0.34f)),
+                        maxWidth = minOf(320.dp, width * 0.34f)
                     )
+
+                    Spacer(modifier = Modifier.height(14.dp))
+
+                    Text(
+                        text = metadata.title.ifEmpty { stringResource(R.string.not_playing) },
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onBackground,
+                        textAlign = TextAlign.Center,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .semantics { liveRegion = LiveRegionMode.Polite }
+                    )
+
+                    val subtitle = buildMetadataString(metadata.artist, metadata.album, metadata.year)
+                    if (subtitle.isNotEmpty()) {
+                        Spacer(modifier = Modifier.height(2.dp))
+                        Text(
+                            text = subtitle,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            textAlign = TextAlign.Center,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    }
+
+                    Spacer(modifier = Modifier.height(14.dp))
+
+                    // Bare icons: this is the transport the device's own player
+                    // shows under the artwork, and discs behind them read as
+                    // buttons rather than as playback.
+                    Row(
+                        horizontalArrangement = Arrangement.Center,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        IconButton(
+                            onClick = onPreviousClick,
+                            enabled = controlsEnabled,
+                            modifier = Modifier.size(64.dp)
+                        ) {
+                            Icon(
+                                painter = painterResource(R.drawable.ic_skip_previous),
+                                contentDescription = stringResource(R.string.accessibility_previous_button),
+                                modifier = Modifier.size(36.dp)
+                            )
+                        }
+                        Spacer(modifier = Modifier.width(18.dp))
+                        IconButton(
+                            onClick = onPlayPauseClick,
+                            enabled = controlsEnabled,
+                            modifier = Modifier.size(80.dp)
+                        ) {
+                            Icon(
+                                painter = painterResource(
+                                    if (isPlaying) R.drawable.ic_pause else R.drawable.ic_play
+                                ),
+                                contentDescription = stringResource(
+                                    if (isPlaying) R.string.accessibility_pause_button
+                                    else R.string.accessibility_play_button
+                                ),
+                                modifier = Modifier.size(52.dp)
+                            )
+                        }
+                        Spacer(modifier = Modifier.width(18.dp))
+                        IconButton(
+                            onClick = onNextClick,
+                            enabled = controlsEnabled,
+                            modifier = Modifier.size(64.dp)
+                        ) {
+                            Icon(
+                                painter = painterResource(R.drawable.ic_skip_next),
+                                contentDescription = stringResource(R.string.accessibility_next_button),
+                                modifier = Modifier.size(36.dp)
+                            )
+                        }
+                    }
                 }
 
-                Spacer(modifier = Modifier.height(12.dp))
-
-                // Playback Controls (horizontal layout in landscape)
-                PlaybackControls(
-                    isPlaying = isPlaying,
-                    isEnabled = controlsEnabled,
-                    onPreviousClick = onPreviousClick,
-                    onPlayPauseClick = onPlayPauseClick,
-                    onNextClick = onNextClick,
-                    isSwitchGroupEnabled = controlsEnabled,
-                    onSwitchGroupClick = onSwitchGroupClick,
-                    showLyricsButton = true,
-                    onLyricsClick = onLyricsClick,
-                    playButtonSize = AdaptiveDefaults.playButtonSize(controlsFormFactor),
-                    controlButtonSize = AdaptiveDefaults.controlButtonSize(controlsFormFactor),
-                    secondaryInline = compactHeight
-                )
-
-                Spacer(modifier = Modifier.height(16.dp))
-
-                // Volume Slider
+                // Volume stays available, at the foot of the same column.
                 VolumeSlider(
                     muted = muted,
                     onMuteToggle = onMuteToggle,
@@ -683,115 +663,79 @@ private fun NowPlayingLandscape(
                 )
             }
 
-            // Right: the words, scrolling to the line being sung. This is the
-            // half of the screen a listener looks at while the left half tells
-            // them what is playing.
-            if (lyricsState != null) {
-                Spacer(modifier = Modifier.width(28.dp))
-                Column(
-                    modifier = Modifier
-                        .weight(0.75f)
-                        .fillMaxHeight()
-                ) {
+            Spacer(modifier = Modifier.width(24.dp))
+
+            // Right: the words, the position of the track, and the secondary
+            // actions in one row under them.
+            Column(modifier = Modifier.weight(0.58f).fillMaxHeight()) {
+                if (lyricsState != null) {
                     InlineLyrics(
                         state = lyricsState,
                         modifier = Modifier.weight(1f)
                     )
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(top = 6.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.End
+                } else {
+                    Spacer(modifier = Modifier.weight(1f))
+                }
+
+                Spacer(modifier = Modifier.height(6.dp))
+
+                TrackProgressBar(
+                    positionMs = positionMs,
+                    durationMs = durationMs,
+                    playbackSpeed = playbackSpeed,
+                    accentColor = accentColor,
+                    positionUpdatedAt = positionUpdatedAt,
+                    seekable = seekable,
+                    onSeek = onSeek
+                )
+
+                Spacer(modifier = Modifier.height(4.dp))
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.Center,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    IconButton(onClick = onLyricsClick, modifier = Modifier.size(52.dp)) {
+                        Icon(
+                            imageVector = androidx.compose.material.icons.Icons.AutoMirrored.Filled.List,
+                            contentDescription = stringResource(R.string.lyrics_button),
+                            modifier = Modifier.size(28.dp)
+                        )
+                    }
+                    Spacer(modifier = Modifier.width(28.dp))
+                    IconButton(
+                        onClick = onSwitchGroupClick,
+                        enabled = controlsEnabled,
+                        modifier = Modifier.size(52.dp)
                     ) {
-                        IconButton(onClick = onToggleFavorite, modifier = Modifier.size(44.dp)) {
-                            Icon(
-                                painter = painterResource(
-                                    if (lyricsState.isFavorite) R.drawable.ic_favorite
-                                    else R.drawable.ic_favorite_border
-                                ),
-                                contentDescription = stringResource(R.string.lyrics_favorite),
-                                modifier = Modifier.size(24.dp),
-                                tint = if (lyricsState.isFavorite) MaterialTheme.colorScheme.primary
-                                else MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
+                        Icon(
+                            painter = painterResource(R.drawable.ic_swap_horiz),
+                            contentDescription = stringResource(R.string.accessibility_switch_group_button),
+                            modifier = Modifier.size(28.dp)
+                        )
+                    }
+                    Spacer(modifier = Modifier.width(28.dp))
+                    IconButton(
+                        onClick = onToggleFavorite,
+                        modifier = Modifier.size(52.dp)
+                    ) {
+                        Icon(
+                            painter = painterResource(
+                                if (lyricsState?.isFavorite == true) R.drawable.ic_favorite
+                                else R.drawable.ic_favorite_border
+                            ),
+                            contentDescription = stringResource(R.string.lyrics_favorite),
+                            modifier = Modifier.size(28.dp),
+                            tint = if (lyricsState?.isFavorite == true) MaterialTheme.colorScheme.primary
+                            else MaterialTheme.colorScheme.onSurfaceVariant
+                        )
                     }
                 }
             }
         }
     }
 }
-
-/**
- * The lyric column for the now-playing screen.
- *
- * Left aligned and scrolled so the line being sung sits in the middle, with the
- * neighbouring lines dimmed: the same shape as the panel, minus the sheet.
- */
-@Composable
-private fun InlineLyrics(
-    state: LyricsQueueUiState,
-    modifier: Modifier = Modifier
-) {
-    val lines = state.lyrics.lines.map { it.text }
-    val listState = rememberLazyListState()
-    val density = LocalDensity.current
-    val centreOffsetPx = with(density) { (-120).dp.roundToPx() }
-
-    LaunchedEffect(state.currentLine) {
-        if (state.currentLine in lines.indices) {
-            runCatching { listState.animateScrollToItem(state.currentLine, scrollOffset = centreOffsetPx) }
-        }
-    }
-
-    Box(modifier = modifier.fillMaxWidth().clipToBounds()) {
-        when {
-            state.phase == com.sendspindroid.lyrics.LyricsQueuePhase.ERROR ||
-                state.lyricsState == LyricsState.ERROR -> Text(
-                text = state.lyricsError
-                    ?: state.statusMessage
-                    ?: stringResource(R.string.lyrics_empty),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-
-            state.lyricsState == LyricsState.LOADING -> Text(
-                text = stringResource(R.string.lyrics_loading),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-
-            lines.isEmpty() -> Text(
-                text = if (state.lyrics.plain.isNotBlank()) state.lyrics.plain
-                else stringResource(R.string.lyrics_empty),
-                style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-
-            else -> LazyColumn(
-                state = listState,
-                modifier = Modifier.fillMaxSize(),
-                verticalArrangement = Arrangement.spacedBy(22.dp),
-                contentPadding = PaddingValues(vertical = 140.dp)
-            ) {
-                items(count = lines.size) { index ->
-                    val isCurrent = index == state.currentLine
-                    Text(
-                        text = lines[index],
-                        style = if (isCurrent) MaterialTheme.typography.titleLarge
-                        else MaterialTheme.typography.bodyLarge,
-                        fontWeight = if (isCurrent) FontWeight.Bold else FontWeight.Normal,
-                        color = if (isCurrent) MaterialTheme.colorScheme.primary
-                        else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.55f),
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                }
-            }
-        }
-    }
-}
-
 
 /**
  * TV cinematic layout: Large album art left, metadata + controls right.
