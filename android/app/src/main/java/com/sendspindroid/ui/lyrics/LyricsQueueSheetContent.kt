@@ -311,17 +311,32 @@ private fun NowPlayingPane(
                     onClick = onNext
                 )
                 Spacer(modifier = Modifier.width(10.dp))
-                TransportButton(
-                    icon = if (state.isFavorite) R.drawable.ic_favorite
-                    else R.drawable.ic_favorite_border,
-                    description = stringResource(
-                        if (state.isFavorite) R.string.lyrics_unfavorite
-                        else R.string.lyrics_favorite
-                    ),
-                    tint = if (state.isFavorite) MaterialTheme.colorScheme.primary
-                    else MaterialTheme.colorScheme.onSurfaceVariant,
-                    onClick = onToggleFavorite
-                )
+                // A plain `clickable` box rather than an IconButton: the icon
+                // button at the end of this row swallowed its taps on the device
+                // (no ripple, no callback), and the touch target is the same
+                // either way.
+                Box(
+                    modifier = Modifier
+                        .size(56.dp)
+                        .clip(CircleShape)
+                        .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f))
+                        .clickable(onClick = onToggleFavorite),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        painter = painterResource(
+                            if (state.isFavorite) R.drawable.ic_favorite
+                            else R.drawable.ic_favorite_border
+                        ),
+                        contentDescription = stringResource(
+                            if (state.isFavorite) R.string.lyrics_unfavorite
+                            else R.string.lyrics_favorite
+                        ),
+                        modifier = Modifier.size(28.dp),
+                        tint = if (state.isFavorite) MaterialTheme.colorScheme.primary
+                        else MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
             }
 
             // A little air under the transport, the way the stock player leaves
