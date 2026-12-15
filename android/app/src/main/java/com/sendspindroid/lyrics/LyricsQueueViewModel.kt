@@ -349,6 +349,20 @@ class LyricsQueueViewModel : ViewModel() {
         }
     }
 
+    /** Plays [targetId] in step with the player this panel is showing. */
+    fun groupWith(targetId: String) {
+        val current = queueId ?: return
+        _state.update { it.copy(playerPickerOpen = false) }
+        runControl { service -> service.groupPlayer(targetId, current) }
+    }
+
+    /** Takes the player this panel is showing out of its group. */
+    fun ungroupCurrent() {
+        val current = queueId ?: return
+        _state.update { it.copy(playerPickerOpen = false) }
+        runControl { service -> service.ungroupPlayer(current) }
+    }
+
     /**
      * Hands the queue to the next player Music Assistant can reach.
      *

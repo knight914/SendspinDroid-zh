@@ -337,6 +337,22 @@ class MaQueueService(private val client: MaRpcClient) {
         )
     }
 
+    /** `players/cmd/group`: plays [playerId] in step with [targetPlayer]. */
+    fun groupPlayer(playerId: String, targetPlayer: String) {
+        client.call(
+            "players/cmd/group",
+            buildJsonObject {
+                put("player_id", playerId)
+                put("target_player", targetPlayer)
+            }
+        )
+    }
+
+    /** `players/cmd/ungroup`: takes [playerId] out of whatever group it is in. */
+    fun ungroupPlayer(playerId: String) {
+        client.call("players/cmd/ungroup", buildJsonObject { put("player_id", playerId) })
+    }
+
     /** Every player Music Assistant can currently reach, id and display name. */
     fun availablePlayers(): List<Pair<String, String>> =
         client.callArray("players/all")

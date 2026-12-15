@@ -346,24 +346,40 @@ fun NowPlayingScreen(
                 title = { Text("把音乐转到", fontSize = 22.sp) },
                 text = {
                     Column {
+                        Text("点名字：把这套音乐转过去", fontSize = 15.sp)
+                        Text("点「并组」：让它和当前设备一起响", fontSize = 15.sp)
+                        Spacer(modifier = Modifier.height(8.dp))
                         if (lyricsState.players.isEmpty()) {
                             Text("没有其它可用的播放器", fontSize = 18.sp)
                         }
                         lyricsState.players.forEach { player ->
-                            Text(
-                                text = player.name,
-                                fontSize = 20.sp,
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clickable { lyricsViewModel.transferTo(player.id) }
-                                    .padding(vertical = 14.dp)
-                            )
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = player.name,
+                                    fontSize = 20.sp,
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .clickable { lyricsViewModel.transferTo(player.id) }
+                                        .padding(vertical = 14.dp)
+                                )
+                                TextButton(onClick = { lyricsViewModel.groupWith(player.id) }) {
+                                    Text("并组", fontSize = 16.sp)
+                                }
+                            }
                         }
                     }
                 },
                 confirmButton = {
                     TextButton(onClick = lyricsViewModel::dismissPlayerPicker) {
-                        Text("取消")
+                        Text("关闭")
+                    }
+                },
+                dismissButton = {
+                    TextButton(onClick = lyricsViewModel::ungroupCurrent) {
+                        Text("解散当前组", fontSize = 15.sp)
                     }
                 }
             )
