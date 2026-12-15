@@ -183,7 +183,9 @@ private fun NowPlayingPane(
         verticalArrangement = Arrangement.SpaceBetween
     ) {
         Column(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = 20.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Box(
@@ -325,7 +327,9 @@ private fun NowPlayingPane(
                 }
             }
 
-            Spacer(modifier = Modifier.height(4.dp))
+            // A little air under the transport, the way the stock player leaves
+            // its controls above the edge rather than against it.
+            Spacer(modifier = Modifier.height(24.dp))
         }
     }
 }
