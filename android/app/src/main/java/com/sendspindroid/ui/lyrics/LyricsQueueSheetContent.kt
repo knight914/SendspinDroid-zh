@@ -38,6 +38,8 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.res.stringResource
@@ -251,10 +253,16 @@ private fun TimedLyrics(
 ) {
     val listState = rememberLazyListState()
     var follow by remember { mutableStateOf(true) }
+    val density = LocalDensity.current
+    // Pushes the singing line down from the top edge of the list to its middle:
+    // `scrollToItem` alone would leave it a couple of rows from the top.
+    val centreOffsetPx = with(density) { (-140).dp.roundToPx() }
 
     LaunchedEffect(currentLine, follow) {
         if (follow && currentLine in lines.indices) {
-            runCatching { listState.animateScrollToItem((currentLine - 2).coerceAtLeast(0)) }
+            runCatching {
+                listState.animateScrollToItem(currentLine, scrollOffset = centreOffsetPx)
+            }
         }
     }
 
