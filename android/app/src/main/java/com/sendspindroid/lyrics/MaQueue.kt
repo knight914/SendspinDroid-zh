@@ -229,7 +229,7 @@ class MaQueueService(private val client: MaRpcClient) {
      * for the fallback, the playing one wins over a paused one over one that has
      * items at all.
      */
-    fun findQueueId(preferredName: String? = null): String? {
+    fun findQueueId(preferredName: String? = null, playingTitle: String? = null): String? {
         val queues = client.callArray("player_queues/all")
         if (queues.isEmpty()) return null
 
@@ -244,7 +244,20 @@ class MaQueueService(private val client: MaRpcClient) {
             display.equals(name, ignoreCase = true) || display.contains(name, ignoreCase = true)
         }
 
-        val chosen = mine.firstOrNull(::playing)
+        // What the speaker is actually playing beats any heuristic about who is
+        // listening: a household has several queues, and the one that is playing
+        // this track is the only one whose lyrics belong on screen.
+        val title = playingTitle?.trim().orEmpty()
+        val playingThis = if (title.isBlank()) emptyList() else queues.filter { queue ->
+            val current = queue.obj("current_item")?.string("name").orEmpty()
+            current.isNotBlank() && (current.contains(title, ignoreCase = true) ||
+                title.contains(current.substringBefore(" - ").trim(), ignoreCase = true))
+        }
+
+        val chosen = playingThis.firstOrNull(::playing)
+            ?: playingThis.firstOrNull(::hasItems)
+            ?: playingThis.firstOrNull()
+            ?: mine.firstOrNull(::playing)
             ?: mine.firstOrNull(::paused)
             ?: mine.firstOrNull(::hasItems)
             ?: mine.firstOrNull()

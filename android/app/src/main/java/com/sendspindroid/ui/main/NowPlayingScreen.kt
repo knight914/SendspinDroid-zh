@@ -141,6 +141,10 @@ fun NowPlayingScreen(
     val lyricsViewModel: LyricsQueueViewModel = viewModel()
     val lyricsState by lyricsViewModel.state.collectAsStateWithLifecycle()
     LaunchedEffect(Unit) { lyricsViewModel.start() }
+    // What the speaker is playing decides which queue the words come from.
+    LaunchedEffect(metadata.title) {
+        if (metadata.title.isNotBlank()) lyricsViewModel.syncPlayingTitle(metadata.title)
+    }
     DisposableEffect(Unit) { onDispose { lyricsViewModel.stop() } }
 
     // Don't show buffering spinner when paused -- SendSpin's audio stream stops on
@@ -562,8 +566,8 @@ private fun NowPlayingLandscape(
             .fillMaxSize()
             .background(
                 Brush.verticalGradient(
-                    0f to wash.copy(alpha = 0.34f),
-                    0.45f to wash.copy(alpha = 0.14f),
+                    0f to wash.copy(alpha = 0.45f),
+                    0.45f to wash.copy(alpha = 0.18f),
                     1f to Color.Transparent
                 )
             )
@@ -867,7 +871,7 @@ private fun InlineLyrics(
                 state = listState,
                 modifier = Modifier.fillMaxSize(),
                 verticalArrangement = Arrangement.spacedBy(26.dp),
-                contentPadding = PaddingValues(vertical = 90.dp)
+                contentPadding = PaddingValues(top = 80.dp, bottom = 130.dp)
             ) {
                 items(count = lines.size) { index ->
                     val isCurrent = index == state.currentLine

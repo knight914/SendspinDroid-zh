@@ -127,6 +127,26 @@ class LyricsQueueViewModel : ViewModel() {
     /** The queue chosen on the first successful poll; resolved again only if it disappears. */
     private var queueId: String? = null
 
+    /**
+     * The track the screen is actually playing, as the speaker reports it.
+     *
+     * A household has several Music Assistant queues; picking "the one that is
+     * playing" can land on somebody else's. The screen knows what it is playing,
+     * so that name is what decides which queue this panel follows.
+     */
+    private var playingTitle: String? = null
+
+    /** Called by the now-playing screen whenever the track changes. */
+    fun syncPlayingTitle(title: String) {
+        val next = title.trim()
+        if (next.isBlank() || next == playingTitle) return
+        playingTitle = next
+        // Re-resolve the queue: the previous pick may belong to another player.
+        queueId = null
+        lyricsKey = null
+        rowsDirty = true
+    }
+
     /** Set when the queue contents need refetching: on open, on a track change and after a jump. */
     private var rowsDirty = true
 
@@ -362,7 +382,7 @@ class LyricsQueueViewModel : ViewModel() {
             val service = MaQueueService(MaRpcClient(settings))
 
             if (queueId == null) {
-                queueId = service.findQueueId(UserSettings.getPlayerName())
+                queueId = service.findQueueId(UserSettings.getPlayerName(), playingTitle)
             }
             val queue = queueId
             if (queue == null) {
