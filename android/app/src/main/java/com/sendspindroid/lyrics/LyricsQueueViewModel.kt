@@ -239,7 +239,6 @@ class LyricsQueueViewModel : ViewModel() {
 
     /** Adds the current track to the favourites, or takes it out. */
     fun toggleFavorite() {
-        android.util.Log.e(TAG, "toggleFavorite tapped queue=$queueId title=${_state.value.trackTitle} fav=${_state.value.isFavorite} inflight=${_state.value.operationInFlight}")
         val queue = queueId ?: return
         if (_state.value.trackTitle.isBlank()) return
         val favorite = !_state.value.isFavorite

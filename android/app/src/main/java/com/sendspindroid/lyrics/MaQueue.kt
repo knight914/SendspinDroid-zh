@@ -37,6 +37,14 @@ data class MaQueueTrack(
      * provider's CDN directly.
      */
     val coverProxyId: String = "",
+    /**
+     * The uri the provider itself uses, e.g. `qqmusic--abc://track/123`.
+     *
+     * A library track's `uri` is `library://track/<row>`, which the favourite
+     * commands reject (HTTP 400): they want a provider uri. Built from the first
+     * provider mapping, which is where the same track lives at its source.
+     */
+    val providerUri: String = "",
     /** Whether Music Assistant already has this track in its favourites. */
     val favorite: Boolean = false
 ) {
@@ -128,6 +136,12 @@ internal fun JsonObject.toQueueTrack(index: Int): MaQueueTrack {
     val cover = image?.string("path").orEmpty()
     val coverProxyId = image?.string("proxy_id").orEmpty()
     val favorite = (media?.get("favorite") as? JsonPrimitive)?.content?.toBooleanStrictOrNull() ?: false
+    val providerUri = media?.array("provider_mappings")?.firstOrNull()?.let { mapping ->
+        val instance = mapping.string("provider_instance")
+        val itemId = mapping.string("item_id")
+        val type = media.string("media_type").ifBlank { "track" }
+        if (instance.isNotBlank() && itemId.isNotBlank()) "$instance://$type/$itemId" else ""
+    }.orEmpty()
     return MaQueueTrack(
         index = index,
         queueItemId = idString("queue_item_id"),
@@ -139,6 +153,7 @@ internal fun JsonObject.toQueueTrack(index: Int): MaQueueTrack {
         mediaItem = media ?: this,
         coverUrl = cover,
         coverProxyId = coverProxyId,
+        providerUri = providerUri,
         favorite = favorite
     )
 }
@@ -301,15 +316,24 @@ class MaQueueService(private val client: MaRpcClient) {
      */
     fun setFavorite(track: MaQueueTrack, favorite: Boolean) {
         if (favorite) {
-            client.call(
-                "music/favorites/add_item",
-                buildJsonObject { put("item", track.uri) }
-            )
-            return
+            // The provider uri first: a `library://` uri is refused outright.
+            var failure: MaRpcException? = null
+            for (uri in listOf(track.providerUri, track.uri).filter { it.isNotBlank() }.distinct()) {
+                try {
+                    client.call("music/favorites/add_item", buildJsonObject { put("item", uri) })
+                    return
+                } catch (e: MaRpcException) {
+                    failure = e
+                }
+            }
+            throw failure ?: MaRpcException("Music Assistant refused the favourite")
         }
-        val libraryId = track.mediaItem?.get("item_id")?.let { element ->
-            (element as? JsonPrimitive)?.contentOrNullSafe()
-        }.orEmpty()
+        // Removing addresses the library row, not the provider copy.
+        val libraryId = track.uri.takeIf { it.startsWith("library://") }
+            ?.substringAfterLast('/')
+            ?: track.mediaItem?.get("item_id")?.let { element ->
+                (element as? JsonPrimitive)?.contentOrNullSafe()
+            }.orEmpty()
         if (libraryId.isBlank()) throw MaRpcException("Music Assistant has no library id for this track")
         client.call(
             "music/favorites/remove_item",
