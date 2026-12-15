@@ -181,7 +181,11 @@ class MaRpcClient(private val settings: MaSettings) {
         }
 
         if (code !in 200..299) {
-            throw MaRpcException("Music Assistant returned HTTP $code")
+            // A refusal is often a plain sentence rather than JSON ("Track is
+            // missing artist(s)"); showing it says what to do, where the status
+            // code alone says only that something went wrong.
+            val detail = payload.trim().take(160)
+            throw MaRpcException(detail.ifBlank { "Music Assistant returned HTTP $code" })
         }
 
         val element = try {
