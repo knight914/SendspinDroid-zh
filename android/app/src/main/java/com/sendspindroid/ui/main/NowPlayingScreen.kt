@@ -586,7 +586,7 @@ private fun NowPlayingLandscape(
                     // Measured off the player this imitates: artwork starts a
                     // fifth of the way down, the transport stops short of the
                     // bottom edge rather than sitting on it.
-                    .padding(top = 76.dp, bottom = 34.dp),
+                    .padding(top = 86.dp, bottom = 34.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.SpaceBetween
             ) {
@@ -605,8 +605,8 @@ private fun NowPlayingLandscape(
 
                     Text(
                         text = metadata.title.ifEmpty { stringResource(R.string.not_playing) },
-                        fontSize = 30.sp,
-                        lineHeight = 38.sp,
+                        fontSize = 34.sp,
+                        lineHeight = 44.sp,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onBackground,
                         textAlign = TextAlign.Center,
@@ -621,8 +621,8 @@ private fun NowPlayingLandscape(
                         Spacer(modifier = Modifier.height(6.dp))
                         Text(
                             text = metadata.artist,
-                            fontSize = 18.sp,
-                            lineHeight = 24.sp,
+                            fontSize = 21.sp,
+                            lineHeight = 28.sp,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             textAlign = TextAlign.Center,
                             maxLines = 1,
@@ -693,7 +693,7 @@ private fun NowPlayingLandscape(
                     // The words keep a wide margin on the right: on the device
                     // the column stops well short of the edge, which is what
                     // keeps the block from looking stretched.
-                    .padding(top = 118.dp, end = 160.dp, bottom = 34.dp)
+                    .padding(top = 64.dp, end = 160.dp, bottom = 34.dp)
             ) {
                 // "Title - Artist", the line above the words on this device.
                 val notPlaying = stringResource(R.string.not_playing)
@@ -885,14 +885,14 @@ private fun InlineLyrics(
                 state = listState,
                 modifier = Modifier.fillMaxSize(),
                 verticalArrangement = Arrangement.spacedBy(28.dp),
-                contentPadding = PaddingValues(top = 110.dp, bottom = 90.dp)
+                contentPadding = PaddingValues(top = 90.dp, bottom = 80.dp)
             ) {
                 items(count = lines.size) { index ->
                     val isCurrent = index == state.currentLine
                     Text(
                         text = lines[index],
-                        fontSize = if (isCurrent) 30.sp else 25.sp,
-                        lineHeight = if (isCurrent) 40.sp else 34.sp,
+                        fontSize = if (isCurrent) 33.sp else 27.sp,
+                        lineHeight = if (isCurrent) 46.sp else 38.sp,
                         fontWeight = if (isCurrent) FontWeight.Bold else FontWeight.Normal,
                         // White when sung, like the player: the artwork's wash
                         // behind it already carries the colour.
