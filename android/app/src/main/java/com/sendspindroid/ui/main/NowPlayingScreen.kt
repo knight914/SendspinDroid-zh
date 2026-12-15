@@ -642,19 +642,19 @@ private fun NowPlayingLandscape(
                     IconButton(
                         onClick = onPreviousClick,
                         enabled = controlsEnabled,
-                        modifier = Modifier.size(64.dp)
+                        modifier = Modifier.size(76.dp)
                     ) {
                         Icon(
                             painter = painterResource(R.drawable.ic_skip_previous),
                             contentDescription = stringResource(R.string.accessibility_previous_button),
-                            modifier = Modifier.size(36.dp)
+                            modifier = Modifier.size(46.dp)
                         )
                     }
-                    Spacer(modifier = Modifier.width(18.dp))
+                    Spacer(modifier = Modifier.width(22.dp))
                     IconButton(
                         onClick = onPlayPauseClick,
                         enabled = controlsEnabled,
-                        modifier = Modifier.size(80.dp)
+                        modifier = Modifier.size(96.dp)
                     ) {
                         Icon(
                             painter = painterResource(
@@ -664,25 +664,25 @@ private fun NowPlayingLandscape(
                                 if (isPlaying) R.string.accessibility_pause_button
                                 else R.string.accessibility_play_button
                             ),
-                            modifier = Modifier.size(52.dp)
+                            modifier = Modifier.size(64.dp)
                         )
                     }
-                    Spacer(modifier = Modifier.width(18.dp))
+                    Spacer(modifier = Modifier.width(22.dp))
                     IconButton(
                         onClick = onNextClick,
                         enabled = controlsEnabled,
-                        modifier = Modifier.size(64.dp)
+                        modifier = Modifier.size(76.dp)
                     ) {
                         Icon(
                             painter = painterResource(R.drawable.ic_skip_next),
                             contentDescription = stringResource(R.string.accessibility_next_button),
-                            modifier = Modifier.size(36.dp)
+                            modifier = Modifier.size(46.dp)
                         )
                     }
                 }
             }
 
-            Spacer(modifier = Modifier.width(24.dp))
+            Spacer(modifier = Modifier.width(56.dp))
 
             // Right: the words, the position of the track, and the secondary
             // actions in one row under them.
@@ -693,7 +693,7 @@ private fun NowPlayingLandscape(
                     // The words keep a wide margin on the right: on the device
                     // the column stops well short of the edge, which is what
                     // keeps the block from looking stretched.
-                    .padding(top = 118.dp, end = 160.dp, bottom = 30.dp)
+                    .padding(top = 118.dp, end = 160.dp, bottom = 34.dp)
             ) {
                 // "Title - Artist", the line above the words on this device.
                 val notPlaying = stringResource(R.string.not_playing)
@@ -734,31 +734,33 @@ private fun NowPlayingLandscape(
                 Spacer(modifier = Modifier.height(10.dp))
 
                 Row(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(96.dp),
                     horizontalArrangement = Arrangement.SpaceEvenly,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    IconButton(onClick = onLyricsClick, modifier = Modifier.size(52.dp)) {
+                    IconButton(onClick = onLyricsClick, modifier = Modifier.size(64.dp)) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.List,
                             contentDescription = stringResource(R.string.lyrics_button),
-                            modifier = Modifier.size(28.dp)
+                            modifier = Modifier.size(34.dp)
                         )
                     }
                     IconButton(
                         onClick = onSwitchGroupClick,
                         enabled = controlsEnabled,
-                        modifier = Modifier.size(52.dp)
+                        modifier = Modifier.size(64.dp)
                     ) {
                         Icon(
                             painter = painterResource(R.drawable.ic_swap_horiz),
                             contentDescription = stringResource(R.string.accessibility_switch_group_button),
-                            modifier = Modifier.size(28.dp)
+                            modifier = Modifier.size(34.dp)
                         )
                     }
                     IconButton(
                         onClick = onToggleFavorite,
-                        modifier = Modifier.size(52.dp)
+                        modifier = Modifier.size(64.dp)
                     ) {
                         Icon(
                             painter = painterResource(
@@ -766,7 +768,7 @@ private fun NowPlayingLandscape(
                                 else R.drawable.ic_favorite_border
                             ),
                             contentDescription = stringResource(R.string.lyrics_favorite),
-                            modifier = Modifier.size(28.dp),
+                            modifier = Modifier.size(34.dp),
                             tint = if (lyricsState?.isFavorite == true) MaterialTheme.colorScheme.primary
                             else MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -889,8 +891,8 @@ private fun InlineLyrics(
                     val isCurrent = index == state.currentLine
                     Text(
                         text = lines[index],
-                        fontSize = if (isCurrent) 26.sp else 23.sp,
-                        lineHeight = if (isCurrent) 34.sp else 30.sp,
+                        fontSize = if (isCurrent) 30.sp else 25.sp,
+                        lineHeight = if (isCurrent) 40.sp else 34.sp,
                         fontWeight = if (isCurrent) FontWeight.Bold else FontWeight.Normal,
                         // White when sung, like the player: the artwork's wash
                         // behind it already carries the colour.
