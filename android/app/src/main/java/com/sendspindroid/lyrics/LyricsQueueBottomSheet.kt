@@ -77,6 +77,10 @@ class LyricsQueueBottomSheet : BottomSheetDialogFragment() {
         (dialog as? BottomSheetDialog)?.behavior?.apply {
             skipCollapsed = true
             state = BottomSheetBehavior.STATE_EXPANDED
+            // BottomSheetBehavior caps a sheet at 640dp by default, which on a
+            // wide screen leaves a phone-sized column in the middle. A lyric
+            // panel wants the full width.
+            maxWidth = ViewGroup.LayoutParams.MATCH_PARENT
         }
         // A BottomSheetDialog caps its width on a large screen; the lyric column
         // wants the whole width so the singing line is centred on the device,
