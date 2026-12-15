@@ -29,6 +29,9 @@ import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.foundation.clickable
 import androidx.compose.runtime.Composable
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
@@ -90,6 +93,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.material3.IconButton
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.PaddingValues
 
@@ -269,6 +273,7 @@ fun NowPlayingScreen(
                     onLyricsClick = onLyricsClick,
                     lyricsState = lyricsState,
                     onToggleFavorite = lyricsViewModel::toggleFavorite,
+                    onPlayIndex = lyricsViewModel::playIndex,
                     metadata = metadata,
                     albumArtist = albumArtist,
                     groupName = groupName,
@@ -555,6 +560,7 @@ private fun NowPlayingLandscape(
     compactHeight: Boolean = false,
     lyricsState: LyricsQueueUiState? = null,
     onToggleFavorite: () -> Unit = {},
+    onPlayIndex: (Int) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     // The player on this device tints the whole screen with the artwork's colour,
@@ -642,19 +648,19 @@ private fun NowPlayingLandscape(
                     IconButton(
                         onClick = onPreviousClick,
                         enabled = controlsEnabled,
-                        modifier = Modifier.size(76.dp)
+                        modifier = Modifier.size(88.dp)
                     ) {
                         Icon(
                             painter = painterResource(R.drawable.ic_skip_previous),
                             contentDescription = stringResource(R.string.accessibility_previous_button),
-                            modifier = Modifier.size(46.dp)
+                            modifier = Modifier.size(54.dp)
                         )
                     }
                     Spacer(modifier = Modifier.width(22.dp))
                     IconButton(
                         onClick = onPlayPauseClick,
                         enabled = controlsEnabled,
-                        modifier = Modifier.size(96.dp)
+                        modifier = Modifier.size(112.dp)
                     ) {
                         Icon(
                             painter = painterResource(
@@ -664,19 +670,19 @@ private fun NowPlayingLandscape(
                                 if (isPlaying) R.string.accessibility_pause_button
                                 else R.string.accessibility_play_button
                             ),
-                            modifier = Modifier.size(64.dp)
+                            modifier = Modifier.size(74.dp)
                         )
                     }
                     Spacer(modifier = Modifier.width(22.dp))
                     IconButton(
                         onClick = onNextClick,
                         enabled = controlsEnabled,
-                        modifier = Modifier.size(76.dp)
+                        modifier = Modifier.size(88.dp)
                     ) {
                         Icon(
                             painter = painterResource(R.drawable.ic_skip_next),
                             contentDescription = stringResource(R.string.accessibility_next_button),
-                            modifier = Modifier.size(46.dp)
+                            modifier = Modifier.size(54.dp)
                         )
                     }
                 }
@@ -686,6 +692,11 @@ private fun NowPlayingLandscape(
 
             // Right: the words, the position of the track, and the secondary
             // actions in one row under them.
+            // The right half holds one of two views, switched by the list icon in
+            // the row below: the words, or the queue that produced them. Same
+            // column, same width - no sheet covering the artwork.
+            var showQueue by remember { mutableStateOf(false) }
+
             Column(
                 modifier = Modifier
                     .weight(0.56f)
@@ -712,7 +723,13 @@ private fun NowPlayingLandscape(
 
                 Spacer(modifier = Modifier.height(58.dp))
 
-                if (lyricsState != null) {
+                if (showQueue && lyricsState != null) {
+                    InlineQueue(
+                        state = lyricsState,
+                        onPlayIndex = onPlayIndex,
+                        modifier = Modifier.weight(1f)
+                    )
+                } else if (lyricsState != null) {
                     InlineLyrics(
                         state = lyricsState,
                         modifier = Modifier.weight(1f)
@@ -736,31 +753,36 @@ private fun NowPlayingLandscape(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(96.dp),
+                        .height(112.dp),
                     horizontalArrangement = Arrangement.SpaceEvenly,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    IconButton(onClick = onLyricsClick, modifier = Modifier.size(64.dp)) {
+                    IconButton(
+                        onClick = { showQueue = !showQueue },
+                        modifier = Modifier.size(76.dp)
+                    ) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.List,
                             contentDescription = stringResource(R.string.lyrics_button),
-                            modifier = Modifier.size(34.dp)
+                            modifier = Modifier.size(40.dp),
+                            tint = if (showQueue) MaterialTheme.colorScheme.primary
+                            else MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                     IconButton(
                         onClick = onSwitchGroupClick,
                         enabled = controlsEnabled,
-                        modifier = Modifier.size(64.dp)
+                        modifier = Modifier.size(76.dp)
                     ) {
                         Icon(
                             painter = painterResource(R.drawable.ic_swap_horiz),
                             contentDescription = stringResource(R.string.accessibility_switch_group_button),
-                            modifier = Modifier.size(34.dp)
+                            modifier = Modifier.size(40.dp)
                         )
                     }
                     IconButton(
                         onClick = onToggleFavorite,
-                        modifier = Modifier.size(64.dp)
+                        modifier = Modifier.size(76.dp)
                     ) {
                         Icon(
                             painter = painterResource(
@@ -768,7 +790,7 @@ private fun NowPlayingLandscape(
                                 else R.drawable.ic_favorite_border
                             ),
                             contentDescription = stringResource(R.string.lyrics_favorite),
-                            modifier = Modifier.size(34.dp),
+                            modifier = Modifier.size(40.dp),
                             tint = if (lyricsState?.isFavorite == true) MaterialTheme.colorScheme.primary
                             else MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -833,6 +855,88 @@ private fun ThinProgress(
                 .background(fill, CircleShape)
         )
     }
+}
+
+/**
+ * The queue, in place of the words.
+ *
+ * Same column, same width as the lyrics: tapping the list icon swaps one for the
+ * other rather than covering the artwork with a sheet. Tapping a row asks Music
+ * Assistant to play that entry.
+ */
+@Composable
+private fun InlineQueue(
+    state: LyricsQueueUiState,
+    onPlayIndex: (Int) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    if (state.rows.isEmpty()) {
+        Text(
+            text = stringResource(
+                if (state.rowsLoading) R.string.queue_loading else R.string.queue_empty
+            ),
+            fontSize = 22.sp,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = modifier
+        )
+        return
+    }
+
+    LazyColumn(
+        modifier = modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(2.dp),
+        contentPadding = PaddingValues(bottom = 12.dp)
+    ) {
+        items(items = state.rows, key = { it.index }) { row ->
+            val current = row.isCurrent
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(
+                        if (current) MaterialTheme.colorScheme.primary.copy(alpha = 0.14f)
+                        else Color.Transparent,
+                        RoundedCornerShape(8.dp)
+                    )
+                    .clickable(enabled = !state.operationInFlight) { onPlayIndex(row.index) }
+                    .padding(horizontal = 10.dp, vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = row.title,
+                        fontSize = 22.sp,
+                        fontWeight = if (current) FontWeight.Bold else FontWeight.Normal,
+                        color = if (current) MaterialTheme.colorScheme.primary
+                        else MaterialTheme.colorScheme.onSurface,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    if (row.artist.isNotBlank()) {
+                        Text(
+                            text = row.artist,
+                            fontSize = 17.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
+                if (row.durationMs > 0) {
+                    Text(
+                        text = queueTime(row.durationMs),
+                        fontSize = 17.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+        }
+    }
+}
+
+/** `m:ss`, for the queue rows. */
+private fun queueTime(ms: Long): String {
+    val total = (ms / 1000L).coerceAtLeast(0L)
+    return "%d:%02d".format(total / 60L, total % 60L)
 }
 
 /**
