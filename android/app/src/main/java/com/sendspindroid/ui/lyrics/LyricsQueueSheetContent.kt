@@ -85,9 +85,10 @@ fun LyricsQueueSheetContent(
     onNext: () -> Unit = {},
     onPrevious: () -> Unit = {},
     onToggleFavorite: () -> Unit = {},
+    initialTab: Int = 0,
     modifier: Modifier = Modifier
 ) {
-    var tab by remember { mutableIntStateOf(0) }
+    var tab by remember { mutableIntStateOf(initialTab.coerceIn(0, 1)) }
 
     Column(
         modifier = modifier

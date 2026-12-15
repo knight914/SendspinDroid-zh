@@ -656,7 +656,7 @@ class MainActivity : AppCompatActivity() {
                             // Fully qualified: this is the only reference to the
                             // sheet in this file, so it does not add an import
                             // to an activity that is already 2000 lines long.
-                            com.sendspindroid.lyrics.LyricsQueueBottomSheet()
+                            com.sendspindroid.lyrics.LyricsQueueBottomSheet.newInstance(1)
                                 .show(supportFragmentManager, "lyrics")
                         },
                         onSettingsClick = {

@@ -37,7 +37,19 @@ import com.sendspindroid.ui.theme.SendSpinTheme
  */
 class LyricsQueueBottomSheet : BottomSheetDialogFragment() {
 
+    companion object {
+        private const val ARG_TAB = "tab"
+
+        /** 0 opens on the lyrics, 1 on the queue. */
+        fun newInstance(tab: Int): LyricsQueueBottomSheet = LyricsQueueBottomSheet().apply {
+            arguments = Bundle().apply { putInt(ARG_TAB, tab) }
+        }
+    }
+
     private val viewModel: LyricsQueueViewModel by viewModels()
+
+    /** Which half the caller wants first: the list icon opens the queue, not the words. */
+    private val initialTab: Int get() = arguments?.getInt(ARG_TAB) ?: 0
 
     override fun getTheme(): Int = R.style.Theme_SendSpinDroid_BottomSheetDialog
 
@@ -65,7 +77,8 @@ class LyricsQueueBottomSheet : BottomSheetDialogFragment() {
                                 onPlayPause = viewModel::togglePlayPause,
                                 onNext = viewModel::skipNext,
                                 onPrevious = viewModel::skipPrevious,
-                                onToggleFavorite = viewModel::toggleFavorite
+                                onToggleFavorite = viewModel::toggleFavorite,
+                                initialTab = initialTab
                             )
                         }
                     }
