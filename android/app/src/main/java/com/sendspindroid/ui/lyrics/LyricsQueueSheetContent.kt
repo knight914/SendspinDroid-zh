@@ -119,6 +119,10 @@ fun LyricsQueueSheetContent(
         Spacer(modifier = Modifier.height(10.dp))
 
         Row(modifier = Modifier.fillMaxSize()) {
+            // A little inset on the left, so the artwork sits inside the screen
+            // the way the stock player places it, rather than against the edge.
+            Spacer(modifier = Modifier.weight(0.1f))
+
             NowPlayingPane(
                 state = state,
                 onPlayPause = onPlayPause,
