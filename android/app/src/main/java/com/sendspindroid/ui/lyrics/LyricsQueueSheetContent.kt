@@ -1,16 +1,16 @@
 package com.sendspindroid.ui.lyrics
 
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -20,32 +20,43 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import coil.compose.AsyncImage
 import com.sendspindroid.R
 import com.sendspindroid.lyrics.LyricsQueuePhase
 import com.sendspindroid.lyrics.LyricsQueueUiState
@@ -55,16 +66,14 @@ import com.sendspindroid.lyrics.QueueRow
 /**
  * Lyrics and queue for the Music Assistant queue that is playing.
  *
- * Two tabs on one panel rather than two screens: both answer "what is playing
- * now", and the queue row that is playing is the same track whose lyrics the
- * other tab shows. The panel owns no state beyond the selected tab - the
- * polling lives in LyricsQueueViewModel, and every branch below has a visible
- * resting state, so a slow or unreachable Music Assistant leaves text on
- * screen rather than an empty sheet or a crash.
+ * Laid out like the player this device ships with: artwork and transport on the
+ * left, the lyric column on the right, so a glance from across the room lands
+ * on either "what is this" or "what is it singing" without moving.
  *
- * TVs get the same content; the sheet is opened from the menu there and the
- * focus ring comes from the theme, so nothing here is touch-only except the
- * scrolling, which the D-pad drives through the focus system.
+ * The panel owns no state beyond the selected tab and the follow toggle - the
+ * polling lives in [com.sendspindroid.lyrics.LyricsQueueViewModel] - and every
+ * branch below has a visible resting state, so a slow or unreachable Music
+ * Assistant leaves text on screen rather than an empty sheet or a crash.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -72,6 +81,10 @@ fun LyricsQueueSheetContent(
     state: LyricsQueueUiState,
     onRetry: () -> Unit,
     onPlayIndex: (Int) -> Unit,
+    onPlayPause: () -> Unit = {},
+    onNext: () -> Unit = {},
+    onPrevious: () -> Unit = {},
+    onToggleFavorite: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     var tab by remember { mutableIntStateOf(0) }
@@ -79,26 +92,128 @@ fun LyricsQueueSheetContent(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 20.dp)
-            .padding(bottom = 16.dp)
+            .fillMaxHeight()
+            .padding(start = 24.dp, end = 24.dp, bottom = 12.dp)
     ) {
-        Text(
-            text = stringResource(R.string.lyrics_sheet_title),
-            style = MaterialTheme.typography.titleLarge,
-            fontWeight = FontWeight.SemiBold,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
-        )
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                text = state.trackTitle.ifBlank { stringResource(R.string.not_playing) },
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f, fill = false)
+            )
+            if (state.queueName.isNotBlank()) {
+                Spacer(modifier = Modifier.width(10.dp))
+                Text(
+                    text = stringResource(R.string.lyrics_queue_label, state.queueName),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+        }
 
-        Spacer(modifier = Modifier.height(8.dp))
+        Spacer(modifier = Modifier.height(10.dp))
 
-        // The track both tabs are about. Shown even while a poll is failing, so
-        // the panel still says what the queue is on.
+        Row(modifier = Modifier.fillMaxSize()) {
+            NowPlayingPane(
+                state = state,
+                onPlayPause = onPlayPause,
+                onNext = onNext,
+                onPrevious = onPrevious,
+                onToggleFavorite = onToggleFavorite
+            )
+
+            Spacer(modifier = Modifier.width(28.dp))
+
+            Column(modifier = Modifier.weight(1f)) {
+                SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
+                    SegmentedButton(
+                        shape = SegmentedButtonDefaults.itemShape(index = 0, count = 2),
+                        onClick = { tab = 0 },
+                        selected = tab == 0
+                    ) {
+                        Text(stringResource(R.string.lyrics_tab_lyrics))
+                    }
+                    SegmentedButton(
+                        shape = SegmentedButtonDefaults.itemShape(index = 1, count = 2),
+                        onClick = { tab = 1 },
+                        selected = tab == 1
+                    ) {
+                        Text(stringResource(R.string.lyrics_tab_queue))
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(6.dp))
+
+                // A refused play or favourite is reported above the list, where
+                // the thing that was tapped is still in view.
+                state.actionError?.let {
+                    InlineMessage(text = it, isError = true, action = null, onAction = null)
+                }
+
+                when (tab) {
+                    0 -> LyricsBlock(state = state, onRetry = onRetry)
+                    else -> QueueBlock(state = state, onRetry = onRetry, onPlayIndex = onPlayIndex)
+                }
+            }
+        }
+    }
+}
+
+/** Artwork, title, progress and transport: everything but the words. */
+@Composable
+private fun NowPlayingPane(
+    state: LyricsQueueUiState,
+    onPlayPause: () -> Unit,
+    onNext: () -> Unit,
+    onPrevious: () -> Unit,
+    onToggleFavorite: () -> Unit
+) {
+    Column(
+        modifier = Modifier
+            .width(340.dp)
+            .fillMaxHeight(),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .aspectRatio(1f)
+                .clip(RoundedCornerShape(16.dp))
+                .background(MaterialTheme.colorScheme.surfaceVariant),
+            contentAlignment = Alignment.Center
+        ) {
+            if (state.coverUrl.isNotBlank()) {
+                AsyncImage(
+                    model = state.coverUrl,
+                    contentDescription = stringResource(R.string.lyrics_cover),
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize()
+                )
+            } else {
+                Icon(
+                    painter = painterResource(R.drawable.ic_music_note),
+                    contentDescription = null,
+                    modifier = Modifier.size(64.dp),
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
+                )
+            }
+        }
+
+        Spacer(modifier = Modifier.height(16.dp))
+
         Text(
             text = state.trackTitle.ifBlank { stringResource(R.string.not_playing) },
-            style = MaterialTheme.typography.titleMedium,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
+            style = MaterialTheme.typography.titleLarge,
+            fontWeight = FontWeight.Bold,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.fillMaxWidth()
         )
         if (state.trackArtist.isNotBlank()) {
             Text(
@@ -106,56 +221,119 @@ fun LyricsQueueSheetContent(
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,
-                overflow = TextOverflow.Ellipsis
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 4.dp)
             )
         }
-        if (state.queueName.isNotBlank()) {
+
+        Spacer(modifier = Modifier.weight(1f))
+
+        val frac = if (state.durationMs > 0L)
+            (state.positionMs.toFloat() / state.durationMs.toFloat()).coerceIn(0f, 1f) else 0f
+        LinearProgressIndicator(
+            progress = { frac },
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(3.dp)
+                .clip(RoundedCornerShape(2.dp))
+        )
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = 6.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
             Text(
-                text = stringResource(R.string.lyrics_queue_label, state.queueName),
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
+                text = formatDuration(state.positionMs),
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Spacer(modifier = Modifier.weight(1f))
+            Text(
+                text = formatDuration(state.durationMs),
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
 
-        Spacer(modifier = Modifier.height(12.dp))
+        Spacer(modifier = Modifier.height(10.dp))
 
-        SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-            SegmentedButton(
-                shape = SegmentedButtonDefaults.itemShape(index = 0, count = 2),
-                onClick = { tab = 0 },
-                selected = tab == 0
-            ) {
-                Text(stringResource(R.string.lyrics_tab_lyrics))
-            }
-            SegmentedButton(
-                shape = SegmentedButtonDefaults.itemShape(index = 1, count = 2),
-                onClick = { tab = 1 },
-                selected = tab == 1
-            ) {
-                Text(stringResource(R.string.lyrics_tab_queue))
-            }
-        }
-
-        Spacer(modifier = Modifier.height(8.dp))
-
-        // A play that Music Assistant refused is reported above the list, where
-        // the row that was tapped is still in view.
-        val actionError = state.actionError
-        if (actionError != null) {
-            InlineMessage(
-                text = actionError,
-                isError = true,
-                action = null,
-                onAction = null
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.Center,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            TransportButton(
+                icon = R.drawable.ic_skip_previous,
+                description = stringResource(R.string.lyrics_prev),
+                onClick = onPrevious
             )
+            Spacer(modifier = Modifier.width(10.dp))
+            // The play/pause button is the one thing a finger goes to without
+            // looking, so it is filled and larger than its neighbours.
+            IconButton(
+                onClick = onPlayPause,
+                modifier = Modifier.size(64.dp),
+                colors = IconButtonDefaults.filledIconButtonColors(
+                    containerColor = MaterialTheme.colorScheme.primary,
+                    contentColor = MaterialTheme.colorScheme.onPrimary
+                )
+            ) {
+                Icon(
+                    painter = painterResource(
+                        if (state.isPlaying) R.drawable.ic_pause else R.drawable.ic_play
+                    ),
+                    contentDescription = stringResource(
+                        if (state.isPlaying) R.string.lyrics_pause else R.string.lyrics_play
+                    ),
+                    modifier = Modifier.size(34.dp)
+                )
+            }
+            Spacer(modifier = Modifier.width(10.dp))
+            TransportButton(
+                icon = R.drawable.ic_skip_next,
+                description = stringResource(R.string.lyrics_next),
+                onClick = onNext
+            )
+            Spacer(modifier = Modifier.width(6.dp))
+            IconButton(onClick = onToggleFavorite) {
+                Icon(
+                    painter = painterResource(
+                        if (state.isFavorite) R.drawable.ic_favorite else R.drawable.ic_favorite_border
+                    ),
+                    contentDescription = stringResource(
+                        if (state.isFavorite) R.string.lyrics_unfavorite else R.string.lyrics_favorite
+                    ),
+                    tint = if (state.isFavorite) MaterialTheme.colorScheme.primary
+                    else MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
         }
 
-        when (tab) {
-            0 -> LyricsBlock(state = state, onRetry = onRetry)
-            else -> QueueBlock(state = state, onRetry = onRetry, onPlayIndex = onPlayIndex)
-        }
+        Spacer(modifier = Modifier.height(4.dp))
+    }
+}
+
+@Composable
+private fun TransportButton(
+    @androidx.annotation.DrawableRes icon: Int,
+    description: String,
+    onClick: () -> Unit
+) {
+    IconButton(
+        onClick = onClick,
+        modifier = Modifier
+            .size(56.dp)
+            .clip(CircleShape)
+            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f))
+    ) {
+        Icon(
+            painter = painterResource(icon),
+            contentDescription = description,
+            modifier = Modifier.size(28.dp)
+        )
     }
 }
 
@@ -171,37 +349,6 @@ private fun LyricsBlock(
         PhaseMessage(state = state, onRetry = onRetry)
         return
     }
-
-    // The title, artist and queue name are the sheet's header; repeating them
-    // here only pushed the lyric column down. What the lyric tab adds is the
-    // position in the track: a bar and its two times.
-    Column(modifier = Modifier.fillMaxWidth()) {
-        val frac = if (state.durationMs > 0L)
-            (state.positionMs.toFloat() / state.durationMs.toFloat()).coerceIn(0f, 1f) else 0f
-        LinearProgressIndicator(
-            progress = { frac },
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(3.dp)
-        )
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(top = 6.dp, bottom = 2.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(
-                text = formatDuration(state.positionMs),
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            Spacer(modifier = Modifier.weight(1f))
-            Text(
-                text = formatDuration(state.durationMs),
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
 
     when (state.lyricsState) {
         LyricsState.LOADING -> LoadingRow(text = stringResource(R.string.lyrics_loading))
@@ -241,7 +388,6 @@ private fun LyricsBlock(
                 )
             }
         }
-    }
     }
 }
 
@@ -298,9 +444,33 @@ private fun TimedLyrics(
                     )
                 }
             }
+            // The list is clipped by its box, so a line on the boundary would be
+            // cut through the glyphs. A fade of the surface colour hides the cut
+            // the way a player normally does.
+            val surface = MaterialTheme.colorScheme.surface
+            Box(
+                modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .fillMaxWidth()
+                    .height(28.dp)
+                    .background(
+                        Brush.verticalGradient(listOf(surface, surface.copy(alpha = 0f)))
+                    )
+            )
+            Box(
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .fillMaxWidth()
+                    .height(36.dp)
+                    .background(
+                        Brush.verticalGradient(listOf(surface.copy(alpha = 0f), surface))
+                    )
+            )
         }
         Text(
-            text = if (follow) "跟随中 · 点歌词暂停" else "已暂停跟随 · 点歌词继续",
+            text = stringResource(
+                if (follow) R.string.lyrics_following else R.string.lyrics_follow_paused
+            ),
             style = MaterialTheme.typography.labelSmall,
             textAlign = TextAlign.Center,
             color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),

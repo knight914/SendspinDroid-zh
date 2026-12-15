@@ -61,7 +61,11 @@ class LyricsQueueBottomSheet : BottomSheetDialogFragment() {
                             LyricsQueueSheetContent(
                                 state = state,
                                 onRetry = viewModel::retry,
-                                onPlayIndex = viewModel::playIndex
+                                onPlayIndex = viewModel::playIndex,
+                                onPlayPause = viewModel::togglePlayPause,
+                                onNext = viewModel::skipNext,
+                                onPrevious = viewModel::skipPrevious,
+                                onToggleFavorite = viewModel::toggleFavorite
                             )
                         }
                     }

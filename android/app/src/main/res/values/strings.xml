@@ -400,4 +400,13 @@
     <string name="quality_good">Good</string>
     <string name="quality_fair">Fair</string>
     <string name="quality_poor">Poor</string>
+    <string name="lyrics_following">Following · tap the lyrics to pause</string>
+    <string name="lyrics_follow_paused">Follow paused · tap the lyrics to resume</string>
+    <string name="lyrics_prev">Previous</string>
+    <string name="lyrics_play">Play</string>
+    <string name="lyrics_pause">Pause</string>
+    <string name="lyrics_next">Next</string>
+    <string name="lyrics_favorite">Favourite</string>
+    <string name="lyrics_unfavorite">Remove from favourites</string>
+    <string name="lyrics_cover">Album artwork</string>
 </resources>

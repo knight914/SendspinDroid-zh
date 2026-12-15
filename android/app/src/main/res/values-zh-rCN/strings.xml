@@ -329,4 +329,13 @@
     <string name="lyrics_sheet_title">歌词与播放列表</string>
     <string name="pref_ma_token_title">长期令牌</string>
     <string name="lyrics_tab_queue">播放列表</string>
+    <string name="lyrics_following">跟随中 · 点歌词暂停</string>
+    <string name="lyrics_follow_paused">已暂停跟随 · 点歌词继续</string>
+    <string name="lyrics_prev">上一曲</string>
+    <string name="lyrics_play">播放</string>
+    <string name="lyrics_pause">暂停</string>
+    <string name="lyrics_next">下一曲</string>
+    <string name="lyrics_favorite">喜欢</string>
+    <string name="lyrics_unfavorite">取消喜欢</string>
+    <string name="lyrics_cover">专辑封面</string>
 </resources>

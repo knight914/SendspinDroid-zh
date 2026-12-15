@@ -26,7 +26,11 @@ data class MaQueueTrack(
     val artist: String,
     val album: String,
     val durationMs: Long,
-    val mediaItem: JsonObject?
+    val mediaItem: JsonObject?,
+    /** Artwork URL the player can load directly, "" when the track has none. */
+    val coverUrl: String = "",
+    /** Whether Music Assistant already has this track in its favourites. */
+    val favorite: Boolean = false
 ) {
     /** Stable cache key for this track's lyrics: the uri, or title+artist when there is none. */
     fun lyricsKey(): String = uri.ifBlank { "$title\u0000$artist" }
@@ -106,6 +110,16 @@ internal fun JsonObject.toQueueTrack(index: Int): MaQueueTrack {
     val album = media?.obj("album")?.string("name").orEmpty()
         .ifBlank { media?.string("album").orEmpty() }
     val durationSeconds = media?.long("duration") ?: long("duration") ?: 0L
+    // The queue entry carries the same artwork as the media item; either one is
+    // enough, and `metadata.images` is where a provider puts it when `image` is
+    // null. A local-only image (`remotely_accessible` false) has no useful path
+    // for this app, but it is still the best string available.
+    val cover = obj("image")?.string("path").orEmpty()
+        .ifBlank { media?.obj("image")?.string("path").orEmpty() }
+        .ifBlank {
+            media?.obj("metadata")?.array("images")?.firstOrNull()?.string("path").orEmpty()
+        }
+    val favorite = (media?.get("favorite") as? JsonPrimitive)?.booleanOrNull ?: false
     return MaQueueTrack(
         index = index,
         queueItemId = idString("queue_item_id"),
@@ -114,7 +128,9 @@ internal fun JsonObject.toQueueTrack(index: Int): MaQueueTrack {
         artist = artists,
         album = album,
         durationMs = (durationSeconds * 1000L).coerceAtLeast(0L),
-        mediaItem = media ?: this
+        mediaItem = media ?: this,
+        coverUrl = cover,
+        favorite = favorite
     )
 }
 
@@ -248,6 +264,51 @@ class MaQueueService(private val client: MaRpcClient) {
         return entries.mapNotNull { it as? JsonObject }.mapIndexed { position, entry ->
             entry.toQueueTrack(safeOffset + position)
         }
+    }
+
+    /** `player_queues/play_pause`: one button for both directions of the transport. */
+    fun playPause(queueId: String) {
+        client.call("player_queues/play_pause", buildJsonObject { put("queue_id", queueId) })
+    }
+
+    /** `player_queues/next`, which respects the queue's shuffle and repeat. */
+    fun skipNext(queueId: String) {
+        client.call("player_queues/next", buildJsonObject { put("queue_id", queueId) })
+    }
+
+    /** `player_queues/previous`. */
+    fun skipPrevious(queueId: String) {
+        client.call("player_queues/previous", buildJsonObject { put("queue_id", queueId) })
+    }
+
+    /**
+     * Adds [track] to the Music Assistant favourites, or removes it.
+     *
+     * The two directions take different arguments on the server side:
+     * `add_item` accepts the provider uri, while `remove_item` wants a
+     * `library_item_id` and a `media_type`. A track that only exists in a
+     * provider (never added to the library) cannot be removed this way, and the
+     * server's error is shown as it is.
+     */
+    fun setFavorite(track: MaQueueTrack, favorite: Boolean) {
+        if (favorite) {
+            client.call(
+                "music/favorites/add_item",
+                buildJsonObject { put("item", track.uri) }
+            )
+            return
+        }
+        val libraryId = track.mediaItem?.get("item_id")?.let { element ->
+            (element as? JsonPrimitive)?.contentOrNullSafe()
+        }.orEmpty()
+        if (libraryId.isBlank()) throw MaRpcException("Music Assistant has no library id for this track")
+        client.call(
+            "music/favorites/remove_item",
+            buildJsonObject {
+                put("media_type", "track")
+                put("library_item_id", libraryId)
+            }
+        )
     }
 
     /**

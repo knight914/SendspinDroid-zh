@@ -58,6 +58,10 @@ data class LyricsQueueUiState(
     val queueName: String = "",
     val trackTitle: String = "",
     val trackArtist: String = "",
+    /** Artwork URL for the current track, "" when the provider has none. */
+    val coverUrl: String = "",
+    /** Whether the current track is in the Music Assistant favourites. */
+    val isFavorite: Boolean = false,
     val positionMs: Long = 0L,
     val durationMs: Long = 0L,
     val isPlaying: Boolean = false,
@@ -181,6 +185,76 @@ class LyricsQueueViewModel : ViewModel() {
         start()
     }
 
+    /** Play or pause the queue this panel is showing. */
+    fun togglePlayPause() {
+        val queue = queueId ?: return
+        runControl { MaQueueService(MaRpcClient(currentSettings())).playPause(queue) }
+    }
+
+    /** Skips to the next entry, honouring the queue's shuffle and repeat. */
+    fun skipNext() {
+        val queue = queueId ?: return
+        runControl { MaQueueService(MaRpcClient(currentSettings())).skipNext(queue) }
+    }
+
+    /** Goes back one entry. */
+    fun skipPrevious() {
+        val queue = queueId ?: return
+        runControl { MaQueueService(MaRpcClient(currentSettings())).skipPrevious(queue) }
+    }
+
+    /** Adds the current track to the favourites, or takes it out. */
+    fun toggleFavorite() {
+        val queue = queueId ?: return
+        if (_state.value.trackTitle.isBlank()) return
+        val favorite = !_state.value.isFavorite
+        runControl {
+            val service = MaQueueService(MaRpcClient(currentSettings()))
+            val current = currentTrack(service, queue) ?: throw MaRpcException("Music Assistant has no current track")
+            service.setFavorite(current, favorite)
+        }
+    }
+
+    /**
+     * Runs [block] off the main thread and refreshes afterwards.
+     *
+     * The transport buttons are the same failure surface as the queue rows: a
+     * refusal is shown inline rather than thrown away, and the next poll puts
+     * the panel back in step with the server either way.
+     */
+    private fun runControl(block: suspend () -> Unit) {
+        if (_state.value.operationInFlight) return
+        _state.update { it.copy(operationInFlight = true, actionError = null) }
+        viewModelScope.launch {
+            val failure = withContext(Dispatchers.IO) {
+                try {
+                    block()
+                    null
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (t: Throwable) {
+                    Log.w(TAG, "Transport command failed", t)
+                    t.message ?: "Music Assistant refused the command"
+                }
+            }
+            _state.update { it.copy(operationInFlight = false, actionError = failure) }
+            if (failure == null) {
+                rowsDirty = true
+                lyricsKey = null
+                runCatching { refresh() }
+            }
+        }
+    }
+
+    /** The queue's current entry, media item included, for the favourite commands. */
+    private fun currentTrack(service: MaQueueService, queue: String): MaQueueTrack? {
+        val snapshot = service.activeQueue(queue)
+        return snapshot.currentItem
+            ?: snapshot.currentIndex.takeIf { it >= 0 }?.let { index ->
+                service.items(queue, offset = index, limit = 1).firstOrNull()
+            }
+    }
+
     /**
      * Jumps to [index].
      *
@@ -287,6 +361,8 @@ class LyricsQueueViewModel : ViewModel() {
                     queueName = snapshot.displayName,
                     trackTitle = track?.title.orEmpty(),
                     trackArtist = track?.artist.orEmpty(),
+                    coverUrl = track?.coverUrl.orEmpty(),
+                    isFavorite = track?.favorite == true,
                     positionMs = snapshot.positionMs,
                     durationMs = snapshot.durationMs,
                     isPlaying = snapshot.isPlaying,
