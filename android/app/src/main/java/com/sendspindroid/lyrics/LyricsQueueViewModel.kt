@@ -31,6 +31,9 @@ enum class LyricsQueuePhase {
     ERROR
 }
 
+/** How the queue continues after the current track: in order, shuffled, or on repeat. */
+enum class PlayMode { SEQUENCE, SHUFFLE, REPEAT_ONE }
+
 /** State of the lyric block on its own, so a queue refresh does not blank the lyrics. */
 enum class LyricsState { LOADING, READY, EMPTY, ERROR, NONE }
 
@@ -64,6 +67,8 @@ data class LyricsQueueUiState(
     val coverUrl: String = "",
     /** Whether the current track is in the Music Assistant favourites. */
     val isFavorite: Boolean = false,
+    /** What the queue does when this track ends; the button cycles through these. */
+    val playMode: PlayMode = PlayMode.SEQUENCE,
     val positionMs: Long = 0L,
     val durationMs: Long = 0L,
     val isPlaying: Boolean = false,
@@ -259,6 +264,39 @@ class LyricsQueueViewModel : ViewModel() {
         return current + delta
     }
 
+    /**
+     * Steps the queue's continuation mode: in order, then shuffled, then one
+     * track on repeat.
+     *
+     * A queue in Music Assistant's dynamic mode refuses repeat outright; the
+     * refusal is shown as it comes back rather than being swallowed.
+     */
+    fun cyclePlayMode() {
+        val queue = queueId ?: return
+        val next = when (_state.value.playMode) {
+            PlayMode.SEQUENCE -> PlayMode.SHUFFLE
+            PlayMode.SHUFFLE -> PlayMode.REPEAT_ONE
+            PlayMode.REPEAT_ONE -> PlayMode.SEQUENCE
+        }
+        runControl { service ->
+            when (next) {
+                PlayMode.SHUFFLE -> {
+                    service.setShuffle(queue, true)
+                    service.setRepeat(queue, "off")
+                }
+                PlayMode.REPEAT_ONE -> {
+                    service.setShuffle(queue, false)
+                    service.setRepeat(queue, "one")
+                }
+                PlayMode.SEQUENCE -> {
+                    service.setShuffle(queue, false)
+                    service.setRepeat(queue, "off")
+                }
+            }
+            _state.update { it.copy(playMode = next) }
+        }
+    }
+
     /** Adds the current track to the favourites, or takes it out. */
     fun toggleFavorite() {
         val queue = queueId ?: return
@@ -423,6 +461,11 @@ class LyricsQueueViewModel : ViewModel() {
                     trackArtist = track?.artist.orEmpty(),
                     coverUrl = track?.let { coverUrlFor(settings, it) }.orEmpty(),
                     isFavorite = track?.let { isFavorite(it) } ?: false,
+                    playMode = when {
+                        snapshot.repeatMode.equals("one", ignoreCase = true) -> PlayMode.REPEAT_ONE
+                        snapshot.shuffleEnabled -> PlayMode.SHUFFLE
+                        else -> PlayMode.SEQUENCE
+                    },
                     positionMs = snapshot.positionMs,
                     durationMs = snapshot.durationMs,
                     isPlaying = snapshot.isPlaying,

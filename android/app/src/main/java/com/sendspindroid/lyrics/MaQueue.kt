@@ -66,7 +66,10 @@ data class MaQueueSnapshot(
     val currentIndex: Int,
     val positionMs: Long,
     val durationMs: Long,
-    val currentItem: MaQueueTrack?
+    val currentItem: MaQueueTrack?,
+    /** `off` / `all` / `one`, as Music Assistant reports it. */
+    val repeatMode: String = "off",
+    val shuffleEnabled: Boolean = false
 ) {
     val isPlaying: Boolean get() = state.equals("playing", ignoreCase = true)
 }
@@ -187,7 +190,10 @@ internal fun JsonObject.toQueueSnapshot(nowMs: Long): MaQueueSnapshot {
         currentIndex = index,
         positionMs = positionMs.coerceAtLeast(0L),
         durationMs = currentItem?.durationMs ?: 0L,
-        currentItem = currentItem
+        currentItem = currentItem,
+        repeatMode = string("repeat_mode").ifBlank { "off" },
+        shuffleEnabled = (get("shuffle_enabled") as? JsonPrimitive)
+            ?.content?.toBooleanStrictOrNull() ?: false
     )
 }
 
@@ -306,6 +312,28 @@ class MaQueueService(private val client: MaRpcClient) {
     /** `player_queues/play_pause`: one button for both directions of the transport. */
     fun playPause(queueId: String) {
         client.call("player_queues/play_pause", buildJsonObject { put("queue_id", queueId) })
+    }
+
+    /** `player_queues/repeat`: off, all or one. */
+    fun setRepeat(queueId: String, mode: String) {
+        client.call(
+            "player_queues/repeat",
+            buildJsonObject {
+                put("queue_id", queueId)
+                put("repeat_mode", mode)
+            }
+        )
+    }
+
+    /** `player_queues/shuffle`. */
+    fun setShuffle(queueId: String, enabled: Boolean) {
+        client.call(
+            "player_queues/shuffle",
+            buildJsonObject {
+                put("queue_id", queueId)
+                put("shuffle_enabled", enabled)
+            }
+        )
     }
 
     /** `player_queues/next`, which respects the queue's shuffle and repeat. */

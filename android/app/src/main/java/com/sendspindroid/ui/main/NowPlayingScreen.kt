@@ -87,8 +87,10 @@ import com.sendspindroid.ui.tv.LocalTvMenuOpen
 import com.sendspindroid.lyrics.LyricsState
 import com.sendspindroid.lyrics.LyricsQueueViewModel
 import com.sendspindroid.lyrics.LyricsQueueUiState
+import com.sendspindroid.lyrics.PlayMode
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.DisposableEffect
@@ -276,6 +278,7 @@ fun NowPlayingScreen(
                     lyricsState = lyricsState,
                     onToggleFavorite = lyricsViewModel::toggleFavorite,
                     onPlayIndex = lyricsViewModel::playIndex,
+                    onCyclePlayMode = lyricsViewModel::cyclePlayMode,
                     metadata = metadata,
                     albumArtist = albumArtist,
                     groupName = groupName,
@@ -563,6 +566,7 @@ private fun NowPlayingLandscape(
     lyricsState: LyricsQueueUiState? = null,
     onToggleFavorite: () -> Unit = {},
     onPlayIndex: (Int) -> Unit = {},
+    onCyclePlayMode: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     // The player on this device tints the whole screen with the artwork's colour,
@@ -653,7 +657,7 @@ private fun NowPlayingLandscape(
                         modifier = Modifier.size(88.dp)
                     ) {
                         Icon(
-                            painter = painterResource(R.drawable.ic_skip_previous),
+                            painter = painterResource(R.drawable.ic_skip_previous_round),
                             contentDescription = stringResource(R.string.accessibility_previous_button),
                             modifier = Modifier.size(54.dp)
                         )
@@ -666,7 +670,7 @@ private fun NowPlayingLandscape(
                     ) {
                         Icon(
                             painter = painterResource(
-                                if (isPlaying) R.drawable.ic_pause else R.drawable.ic_play
+                                if (isPlaying) R.drawable.ic_pause_round else R.drawable.ic_play_round
                             ),
                             contentDescription = stringResource(
                                 if (isPlaying) R.string.accessibility_pause_button
@@ -682,7 +686,7 @@ private fun NowPlayingLandscape(
                         modifier = Modifier.size(88.dp)
                     ) {
                         Icon(
-                            painter = painterResource(R.drawable.ic_skip_next),
+                            painter = painterResource(R.drawable.ic_skip_next_round),
                             contentDescription = stringResource(R.string.accessibility_next_button),
                             modifier = Modifier.size(54.dp)
                         )
@@ -771,13 +775,49 @@ private fun NowPlayingLandscape(
                             else MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
+                    // Repeat / shuffle: one button that steps through the three
+                    // ways a queue continues, labelled so the state is readable
+                    // without decoding the icon.
+                    val mode = lyricsState?.playMode ?: PlayMode.SEQUENCE
+                    val modeIcon = when (mode) {
+                        PlayMode.SHUFFLE -> R.drawable.ic_shuffle
+                        PlayMode.REPEAT_ONE -> R.drawable.ic_repeat_one
+                        else -> R.drawable.ic_swap_horiz
+                    }
+                    val modeLabel = when (mode) {
+                        PlayMode.SHUFFLE -> "随机"
+                        PlayMode.REPEAT_ONE -> "单曲"
+                        else -> "顺序"
+                    }
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(12.dp))
+                            .clickable(onClick = onCyclePlayMode)
+                            .padding(horizontal = 6.dp, vertical = 4.dp)
+                    ) {
+                        Icon(
+                            painter = painterResource(modeIcon),
+                            contentDescription = modeLabel,
+                            modifier = Modifier.size(36.dp),
+                            tint = if (mode == PlayMode.SEQUENCE) MaterialTheme.colorScheme.onSurfaceVariant
+                            else MaterialTheme.colorScheme.primary
+                        )
+                        Text(
+                            text = modeLabel,
+                            fontSize = 12.sp,
+                            color = if (mode == PlayMode.SEQUENCE) MaterialTheme.colorScheme.onSurfaceVariant
+                            else MaterialTheme.colorScheme.primary
+                        )
+                    }
+
                     IconButton(
                         onClick = onSwitchGroupClick,
                         enabled = controlsEnabled,
                         modifier = Modifier.size(76.dp)
                     ) {
                         Icon(
-                            painter = painterResource(R.drawable.ic_swap_horiz),
+                            painter = painterResource(R.drawable.ic_speaker_group),
                             contentDescription = stringResource(R.string.accessibility_switch_group_button),
                             modifier = Modifier.size(40.dp)
                         )
