@@ -311,20 +311,17 @@ private fun NowPlayingPane(
                     onClick = onNext
                 )
                 Spacer(modifier = Modifier.width(10.dp))
-                IconButton(onClick = onToggleFavorite) {
-                    Icon(
-                        painter = painterResource(
-                            if (state.isFavorite) R.drawable.ic_favorite
-                            else R.drawable.ic_favorite_border
-                        ),
-                        contentDescription = stringResource(
-                            if (state.isFavorite) R.string.lyrics_unfavorite
-                            else R.string.lyrics_favorite
-                        ),
-                        tint = if (state.isFavorite) MaterialTheme.colorScheme.primary
-                        else MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
+                TransportButton(
+                    icon = if (state.isFavorite) R.drawable.ic_favorite
+                    else R.drawable.ic_favorite_border,
+                    description = stringResource(
+                        if (state.isFavorite) R.string.lyrics_unfavorite
+                        else R.string.lyrics_favorite
+                    ),
+                    tint = if (state.isFavorite) MaterialTheme.colorScheme.primary
+                    else MaterialTheme.colorScheme.onSurfaceVariant,
+                    onClick = onToggleFavorite
+                )
             }
 
             // A little air under the transport, the way the stock player leaves
@@ -338,6 +335,7 @@ private fun NowPlayingPane(
 private fun TransportButton(
     @androidx.annotation.DrawableRes icon: Int,
     description: String,
+    tint: androidx.compose.ui.graphics.Color = MaterialTheme.colorScheme.onSurface,
     onClick: () -> Unit
 ) {
     IconButton(
@@ -350,7 +348,8 @@ private fun TransportButton(
         Icon(
             painter = painterResource(icon),
             contentDescription = description,
-            modifier = Modifier.size(28.dp)
+            modifier = Modifier.size(28.dp),
+            tint = tint
         )
     }
 }
