@@ -302,6 +302,16 @@ class MaQueueService(private val client: MaRpcClient) {
                     put("index", index)
                 }
             )
+            // `play_index` moves the queue's position; on an idle or paused
+            // queue it does not start playback, so the row would appear to do
+            // nothing (music assistant reports state "idle" and the old track
+            // stays silent). A following `play` is a no-op when already playing.
+            runCatching {
+                client.call(
+                    "player_queues/play",
+                    buildJsonObject { put("queue_id", queueId) }
+                )
+            }
         } catch (e: MaRpcException) {
             if (uri.isNullOrBlank()) throw e
             client.call(
