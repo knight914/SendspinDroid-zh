@@ -885,7 +885,7 @@ private fun InlineLyrics(
                 state = listState,
                 modifier = Modifier.fillMaxSize(),
                 verticalArrangement = Arrangement.spacedBy(28.dp),
-                contentPadding = PaddingValues(top = 40.dp, bottom = 100.dp)
+                contentPadding = PaddingValues(top = 110.dp, bottom = 90.dp)
             ) {
                 items(count = lines.size) { index ->
                     val isCurrent = index == state.currentLine
