@@ -31,6 +31,9 @@ enum class LyricsQueuePhase {
     ERROR
 }
 
+/** One other player the queue can be handed to. */
+data class PlayerOption(val id: String, val name: String)
+
 /** How the queue continues after the current track: in order, shuffled, or on repeat. */
 enum class PlayMode { SEQUENCE, SHUFFLE, REPEAT_ONE }
 
@@ -69,6 +72,9 @@ data class LyricsQueueUiState(
     val isFavorite: Boolean = false,
     /** What the queue does when this track ends; the button cycles through these. */
     val playMode: PlayMode = PlayMode.SEQUENCE,
+    /** Players the queue can be handed to, filled when the picker opens. */
+    val players: List<PlayerOption> = emptyList(),
+    val playerPickerOpen: Boolean = false,
     val positionMs: Long = 0L,
     val durationMs: Long = 0L,
     val isPlaying: Boolean = false,
@@ -303,6 +309,43 @@ class LyricsQueueViewModel : ViewModel() {
                 )
             }
             _state.update { it.copy(playMode = next) }
+        }
+    }
+
+    /** Opens the list of players the queue can be handed to. */
+    fun openPlayerPicker() {
+        val current = queueId
+        viewModelScope.launch {
+            val list = withContext(Dispatchers.IO) {
+                runCatching {
+                    MaQueueService(MaRpcClient(currentSettings())).availablePlayers()
+                }.getOrDefault(emptyList())
+            }
+            _state.update {
+                it.copy(
+                    players = list
+                        .filter { player -> player.first != current }
+                        .map { player -> PlayerOption(player.first, player.second) },
+                    playerPickerOpen = true
+                )
+            }
+        }
+    }
+
+    fun dismissPlayerPicker() {
+        _state.update { it.copy(playerPickerOpen = false) }
+    }
+
+    /** Hands the queue to [targetId] and closes the picker. */
+    fun transferTo(targetId: String) {
+        val queue = queueId ?: return
+        _state.update { it.copy(playerPickerOpen = false) }
+        runControl { service ->
+            service.transferQueue(queue, targetId)
+            // The queue belongs to the other player now; let the next poll find it.
+            queueId = null
+            lyricsKey = null
+            rowsDirty = true
         }
     }
 

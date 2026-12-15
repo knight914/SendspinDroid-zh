@@ -94,6 +94,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.IconButton
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.LazyColumn
@@ -279,7 +281,7 @@ fun NowPlayingScreen(
                     onToggleFavorite = lyricsViewModel::toggleFavorite,
                     onPlayIndex = lyricsViewModel::playIndex,
                     onCyclePlayMode = lyricsViewModel::cyclePlayMode,
-                    onTransferQueue = lyricsViewModel::transferToNextPlayer,
+                    onOpenPlayerPicker = lyricsViewModel::openPlayerPicker,
                     metadata = metadata,
                     albumArtist = albumArtist,
                     groupName = groupName,
@@ -334,6 +336,37 @@ fun NowPlayingScreen(
                     controlsFormFactor = controlsFormFactor
                 )
             }
+        }
+
+        // Which player to hand the queue to. A list beats guessing: the tap used
+        // to send the music to whichever player came back first.
+        if (lyricsState.playerPickerOpen) {
+            AlertDialog(
+                onDismissRequest = lyricsViewModel::dismissPlayerPicker,
+                title = { Text("把音乐转到", fontSize = 22.sp) },
+                text = {
+                    Column {
+                        if (lyricsState.players.isEmpty()) {
+                            Text("没有其它可用的播放器", fontSize = 18.sp)
+                        }
+                        lyricsState.players.forEach { player ->
+                            Text(
+                                text = player.name,
+                                fontSize = 20.sp,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clickable { lyricsViewModel.transferTo(player.id) }
+                                    .padding(vertical = 14.dp)
+                            )
+                        }
+                    }
+                },
+                confirmButton = {
+                    TextButton(onClick = lyricsViewModel::dismissPlayerPicker) {
+                        Text("取消")
+                    }
+                }
+            )
         }
 
         // Reconnecting banner overlay at top
@@ -568,7 +601,7 @@ private fun NowPlayingLandscape(
     onToggleFavorite: () -> Unit = {},
     onPlayIndex: (Int) -> Unit = {},
     onCyclePlayMode: () -> Unit = {},
-    onTransferQueue: () -> Unit = {},
+    onOpenPlayerPicker: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     // The player on this device tints the whole screen with the artwork's colour,
@@ -816,7 +849,7 @@ private fun NowPlayingLandscape(
                     // Hands the queue to the next player Music Assistant can
                     // reach; the App's own group command never leaves this device.
                     IconButton(
-                        onClick = onTransferQueue,
+                        onClick = onOpenPlayerPicker,
                         enabled = controlsEnabled,
                         modifier = Modifier.size(76.dp)
                     ) {
