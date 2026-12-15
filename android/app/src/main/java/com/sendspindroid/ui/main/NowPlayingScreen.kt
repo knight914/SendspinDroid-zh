@@ -586,7 +586,7 @@ private fun NowPlayingLandscape(
                     // Measured off the player this imitates: artwork starts a
                     // fifth of the way down, the transport stops short of the
                     // bottom edge rather than sitting on it.
-                    .padding(top = 130.dp, bottom = 34.dp),
+                    .padding(top = 76.dp, bottom = 34.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.SpaceBetween
             ) {
@@ -693,7 +693,7 @@ private fun NowPlayingLandscape(
                     // The words keep a wide margin on the right: on the device
                     // the column stops well short of the edge, which is what
                     // keeps the block from looking stretched.
-                    .padding(top = 214.dp, end = 160.dp)
+                    .padding(top = 118.dp, end = 160.dp, bottom = 30.dp)
             ) {
                 // "Title - Artist", the line above the words on this device.
                 val notPlaying = stringResource(R.string.not_playing)
@@ -882,8 +882,8 @@ private fun InlineLyrics(
             else -> LazyColumn(
                 state = listState,
                 modifier = Modifier.fillMaxSize(),
-                verticalArrangement = Arrangement.spacedBy(34.dp),
-                contentPadding = PaddingValues(top = 60.dp, bottom = 120.dp)
+                verticalArrangement = Arrangement.spacedBy(28.dp),
+                contentPadding = PaddingValues(top = 40.dp, bottom = 100.dp)
             ) {
                 items(count = lines.size) { index ->
                     val isCurrent = index == state.currentLine
