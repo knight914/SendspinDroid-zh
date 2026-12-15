@@ -60,4 +60,14 @@ class MaRpcResultTest {
             assertTrue(e.message!!.contains("not JSON"))
         }
     }
+
+    @Test
+    fun `a bare item list is the queue`() {
+        // `player_queues/items` answers with the list itself, which is the same
+        // shape mistake as the top-level array above, at a nested level.
+        val result = unwrapRpcResult("""[{"queue_item_id":"a"},{"queue_item_id":"b"}]""")
+
+        assertTrue(result is JsonArray)
+        assertEquals(2, (result as JsonArray).size)
+    }
 }

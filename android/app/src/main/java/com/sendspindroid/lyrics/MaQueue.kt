@@ -240,8 +240,12 @@ class MaQueueService(private val client: MaRpcClient) {
                 put("limit", limit)
                 put("offset", safeOffset)
             }
-        ) as? JsonObject ?: return emptyList()
-        return result.array("items").mapIndexed { position, entry ->
+        )
+        // Music Assistant answers with the list itself; an object wrapping it in
+        // `items` is accepted too, so a server that changes shape keeps working.
+        val entries = (result as? JsonArray) ?: (result as? JsonObject)?.array("items")
+            ?: return emptyList()
+        return entries.mapNotNull { it as? JsonObject }.mapIndexed { position, entry ->
             entry.toQueueTrack(safeOffset + position)
         }
     }
