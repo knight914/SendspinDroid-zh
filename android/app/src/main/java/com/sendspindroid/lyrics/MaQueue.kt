@@ -358,7 +358,10 @@ class MaQueueService(private val client: MaRpcClient) {
         client.callArray("players/all")
             .filter { (it["available"] as? JsonPrimitive)?.content?.toBooleanStrictOrNull() == true }
             .map { it.string("player_id") to it.string("name") }
-            .filter { it.first.isNotBlank() }
+            // Home Assistant'的 media_player.* 控制实体 is a remote control for a
+            // device, not a player with an output: offering it here would move
+            // the music nowhere.
+            .filter { it.first.isNotBlank() && !it.first.startsWith("media_player.") }
 
     /** `player_queues/shuffle`. */
     fun setShuffle(queueId: String, enabled: Boolean) {
