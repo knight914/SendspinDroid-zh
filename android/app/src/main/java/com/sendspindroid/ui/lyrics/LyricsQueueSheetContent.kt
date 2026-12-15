@@ -177,8 +177,12 @@ private fun NowPlayingPane(
         modifier = Modifier
             .width(340.dp)
             .fillMaxHeight(),
-        horizontalAlignment = Alignment.CenterHorizontally
+        horizontalAlignment = Alignment.CenterHorizontally,
+        // Artwork at the top, transport at the bottom: the middle stays empty
+        // rather than the controls floating halfway up a tall screen.
+        verticalArrangement = Arrangement.SpaceBetween
     ) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
         Box(
             modifier = Modifier
                 .fillMaxWidth()
@@ -229,8 +233,9 @@ private fun NowPlayingPane(
             )
         }
 
-        Spacer(modifier = Modifier.height(26.dp))
+        }
 
+        Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
         val frac = if (state.durationMs > 0L)
             (state.positionMs.toFloat() / state.durationMs.toFloat()).coerceIn(0f, 1f) else 0f
         LinearProgressIndicator(
@@ -314,6 +319,7 @@ private fun NowPlayingPane(
         }
 
         Spacer(modifier = Modifier.height(4.dp))
+        }
     }
 }
 
