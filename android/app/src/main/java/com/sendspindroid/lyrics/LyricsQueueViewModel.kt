@@ -306,6 +306,28 @@ class LyricsQueueViewModel : ViewModel() {
         }
     }
 
+    /**
+     * Hands the queue to the next player Music Assistant can reach.
+     *
+     * The App's own "switch group" command talks to the Sendspin server, which
+     * has no notion of the other players in the house; Music Assistant does, and
+     * `player_queues/transfer` is how a queue moves between them.
+     */
+    fun transferToNextPlayer() {
+        val queue = queueId ?: return
+        runControl { service ->
+            val others = service.availablePlayers().filter { it.first != queue }
+            if (others.isEmpty()) throw MaRpcException("Music Assistant 上没有其它可用的播放器")
+            val next = others.first()
+            service.transferQueue(queue, next.first)
+            // The queue now belongs to the other player; let the next poll find it.
+            queueId = null
+            lyricsKey = null
+            rowsDirty = true
+            Log.i(TAG, "Queue transferred to ${next.second}")
+        }
+    }
+
     /** Runs [block], returning the refusal instead of throwing it. */
     private fun attempt(block: () -> Unit): MaRpcException? = try {
         block()

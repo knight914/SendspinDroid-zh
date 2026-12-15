@@ -279,6 +279,7 @@ fun NowPlayingScreen(
                     onToggleFavorite = lyricsViewModel::toggleFavorite,
                     onPlayIndex = lyricsViewModel::playIndex,
                     onCyclePlayMode = lyricsViewModel::cyclePlayMode,
+                    onTransferQueue = lyricsViewModel::transferToNextPlayer,
                     metadata = metadata,
                     albumArtist = albumArtist,
                     groupName = groupName,
@@ -567,6 +568,7 @@ private fun NowPlayingLandscape(
     onToggleFavorite: () -> Unit = {},
     onPlayIndex: (Int) -> Unit = {},
     onCyclePlayMode: () -> Unit = {},
+    onTransferQueue: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     // The player on this device tints the whole screen with the artwork's colour,
@@ -811,8 +813,10 @@ private fun NowPlayingLandscape(
                         )
                     }
 
+                    // Hands the queue to the next player Music Assistant can
+                    // reach; the App's own group command never leaves this device.
                     IconButton(
-                        onClick = onSwitchGroupClick,
+                        onClick = onTransferQueue,
                         enabled = controlsEnabled,
                         modifier = Modifier.size(76.dp)
                     ) {

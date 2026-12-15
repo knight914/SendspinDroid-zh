@@ -325,6 +325,25 @@ class MaQueueService(private val client: MaRpcClient) {
         )
     }
 
+    /** `player_queues/transfer`: hand this queue to another player. */
+    fun transferQueue(sourceQueueId: String, targetQueueId: String) {
+        client.call(
+            "player_queues/transfer",
+            buildJsonObject {
+                put("source_queue_id", sourceQueueId)
+                put("target_queue_id", targetQueueId)
+                put("auto_play", true)
+            }
+        )
+    }
+
+    /** Every player Music Assistant can currently reach, id and display name. */
+    fun availablePlayers(): List<Pair<String, String>> =
+        client.callArray("players/all")
+            .filter { (it["available"] as? JsonPrimitive)?.content?.toBooleanStrictOrNull() == true }
+            .map { it.string("player_id") to it.string("name") }
+            .filter { it.first.isNotBlank() }
+
     /** `player_queues/shuffle`. */
     fun setShuffle(queueId: String, enabled: Boolean) {
         client.call(
