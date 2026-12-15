@@ -72,6 +72,19 @@ import com.sendspindroid.ui.preview.AllDevicePreviews
 import com.sendspindroid.ui.preview.TabletPreviews
 import com.sendspindroid.ui.theme.SendSpinTheme
 import com.sendspindroid.ui.tv.LocalTvMenuOpen
+import com.sendspindroid.lyrics.LyricsState
+import com.sendspindroid.lyrics.LyricsQueueViewModel
+import com.sendspindroid.lyrics.LyricsQueueUiState
+import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.material3.IconButton
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.PaddingValues
 
 /**
  * Now Playing screen showing album art, track info, and playback controls.
@@ -115,6 +128,13 @@ fun NowPlayingScreen(
     val pairingCode by viewModel.pairingCode.collectAsStateWithLifecycle()
     val pairingGestureRequested by viewModel.pairingGestureRequested.collectAsStateWithLifecycle()
     val lastPairingOutcome by PairedServers.lastOutcome.collectAsStateWithLifecycle()
+
+    // The lyric column is part of the main screen now, not of a sheet: the
+    // view model polls while this screen is on top and stops when it leaves.
+    val lyricsViewModel: LyricsQueueViewModel = viewModel()
+    val lyricsState by lyricsViewModel.state.collectAsStateWithLifecycle()
+    LaunchedEffect(Unit) { lyricsViewModel.start() }
+    DisposableEffect(Unit) { onDispose { lyricsViewModel.stop() } }
 
     // Don't show buffering spinner when paused -- SendSpin's audio stream stops on
     // pause, so Media3 reports STATE_BUFFERING even though the user intentionally paused.
@@ -236,6 +256,8 @@ fun NowPlayingScreen(
             isLandscape -> {
                 NowPlayingLandscape(
                     onLyricsClick = onLyricsClick,
+                    lyricsState = lyricsState,
+                    onToggleFavorite = lyricsViewModel::toggleFavorite,
                     metadata = metadata,
                     albumArtist = albumArtist,
                     groupName = groupName,
@@ -520,6 +542,8 @@ private fun NowPlayingLandscape(
     onSeek: (Long) -> Unit = {},
     controlsFormFactor: FormFactor = LocalFormFactor.current,
     compactHeight: Boolean = false,
+    lyricsState: LyricsQueueUiState? = null,
+    onToggleFavorite: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     BoxWithConstraints(modifier = modifier.fillMaxSize().padding(horizontal = 24.dp, vertical = if (compactHeight) 16.dp else 24.dp)) {
@@ -535,7 +559,7 @@ private fun NowPlayingLandscape(
                 artworkSource = artworkSource,
                 isBuffering = isBuffering,
                 modifier = Modifier.fillMaxHeight(),
-                maxWidth = minOf(320.dp, width * 0.4f)
+                maxWidth = minOf(340.dp, width * 0.3f)
             )
 
             Spacer(modifier = Modifier.width(24.dp))
@@ -658,9 +682,116 @@ private fun NowPlayingLandscape(
                     accentColor = accentColor
                 )
             }
+
+            // Right: the words, scrolling to the line being sung. This is the
+            // half of the screen a listener looks at while the left half tells
+            // them what is playing.
+            if (lyricsState != null) {
+                Spacer(modifier = Modifier.width(28.dp))
+                Column(
+                    modifier = Modifier
+                        .weight(0.75f)
+                        .fillMaxHeight()
+                ) {
+                    InlineLyrics(
+                        state = lyricsState,
+                        modifier = Modifier.weight(1f)
+                    )
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.End
+                    ) {
+                        IconButton(onClick = onToggleFavorite, modifier = Modifier.size(44.dp)) {
+                            Icon(
+                                painter = painterResource(
+                                    if (lyricsState.isFavorite) R.drawable.ic_favorite
+                                    else R.drawable.ic_favorite_border
+                                ),
+                                contentDescription = stringResource(R.string.lyrics_favorite),
+                                modifier = Modifier.size(24.dp),
+                                tint = if (lyricsState.isFavorite) MaterialTheme.colorScheme.primary
+                                else MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+                }
+            }
         }
     }
 }
+
+/**
+ * The lyric column for the now-playing screen.
+ *
+ * Left aligned and scrolled so the line being sung sits in the middle, with the
+ * neighbouring lines dimmed: the same shape as the panel, minus the sheet.
+ */
+@Composable
+private fun InlineLyrics(
+    state: LyricsQueueUiState,
+    modifier: Modifier = Modifier
+) {
+    val lines = state.lyrics.lines.map { it.text }
+    val listState = rememberLazyListState()
+    val density = LocalDensity.current
+    val centreOffsetPx = with(density) { (-120).dp.roundToPx() }
+
+    LaunchedEffect(state.currentLine) {
+        if (state.currentLine in lines.indices) {
+            runCatching { listState.animateScrollToItem(state.currentLine, scrollOffset = centreOffsetPx) }
+        }
+    }
+
+    Box(modifier = modifier.fillMaxWidth().clipToBounds()) {
+        when {
+            state.phase == com.sendspindroid.lyrics.LyricsQueuePhase.ERROR ||
+                state.lyricsState == LyricsState.ERROR -> Text(
+                text = state.lyricsError
+                    ?: state.statusMessage
+                    ?: stringResource(R.string.lyrics_empty),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+
+            state.lyricsState == LyricsState.LOADING -> Text(
+                text = stringResource(R.string.lyrics_loading),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+
+            lines.isEmpty() -> Text(
+                text = if (state.lyrics.plain.isNotBlank()) state.lyrics.plain
+                else stringResource(R.string.lyrics_empty),
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+
+            else -> LazyColumn(
+                state = listState,
+                modifier = Modifier.fillMaxSize(),
+                verticalArrangement = Arrangement.spacedBy(22.dp),
+                contentPadding = PaddingValues(vertical = 140.dp)
+            ) {
+                items(count = lines.size) { index ->
+                    val isCurrent = index == state.currentLine
+                    Text(
+                        text = lines[index],
+                        style = if (isCurrent) MaterialTheme.typography.titleLarge
+                        else MaterialTheme.typography.bodyLarge,
+                        fontWeight = if (isCurrent) FontWeight.Bold else FontWeight.Normal,
+                        color = if (isCurrent) MaterialTheme.colorScheme.primary
+                        else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.55f),
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+            }
+        }
+    }
+}
+
 
 /**
  * TV cinematic layout: Large album art left, metadata + controls right.
