@@ -119,7 +119,7 @@ internal fun JsonObject.toQueueTrack(index: Int): MaQueueTrack {
         .ifBlank {
             media?.obj("metadata")?.array("images")?.firstOrNull()?.string("path").orEmpty()
         }
-    val favorite = (media?.get("favorite") as? JsonPrimitive)?.booleanOrNull ?: false
+    val favorite = (media?.get("favorite") as? JsonPrimitive)?.content?.toBooleanStrictOrNull() ?: false
     return MaQueueTrack(
         index = index,
         queueItemId = idString("queue_item_id"),
