@@ -93,7 +93,7 @@ fun LyricsQueueSheetContent(
         modifier = modifier
             .fillMaxWidth()
             .fillMaxHeight()
-            .padding(start = 24.dp, end = 24.dp, bottom = 12.dp)
+            .padding(start = 24.dp, end = 24.dp, top = 6.dp, bottom = 12.dp)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
@@ -222,13 +222,14 @@ private fun NowPlayingPane(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
+                textAlign = TextAlign.Center,
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(top = 4.dp)
             )
         }
 
-        Spacer(modifier = Modifier.weight(1f))
+        Spacer(modifier = Modifier.height(26.dp))
 
         val frac = if (state.durationMs > 0L)
             (state.positionMs.toFloat() / state.durationMs.toFloat()).coerceIn(0f, 1f) else 0f

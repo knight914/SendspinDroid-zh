@@ -361,7 +361,7 @@ class LyricsQueueViewModel : ViewModel() {
                     queueName = snapshot.displayName,
                     trackTitle = track?.title.orEmpty(),
                     trackArtist = track?.artist.orEmpty(),
-                    coverUrl = track?.coverUrl.orEmpty(),
+                    coverUrl = track?.let { coverUrlFor(settings, it) }.orEmpty(),
                     isFavorite = track?.favorite == true,
                     positionMs = snapshot.positionMs,
                     durationMs = snapshot.durationMs,
@@ -388,6 +388,21 @@ class LyricsQueueViewModel : ViewModel() {
                 loadRows(service, queue, snapshot.currentIndex, track?.index ?: snapshot.currentIndex)
             }
         }
+    }
+
+    /**
+     * Where the artwork can be loaded from.
+     *
+     * Music Assistant keeps its own copy behind `/imageproxy/{proxy_id}`; that
+     * is preferred over the provider URL because the server is reachable from
+     * this device (it is answering these calls) while a provider CDN may not be.
+     */
+    private fun coverUrlFor(settings: MaSettings, track: MaQueueTrack): String {
+        if (track.coverProxyId.isNotBlank()) {
+            val base = settings.endpoint().removeSuffix("/api")
+            return "$base/imageproxy/${track.coverProxyId}"
+        }
+        return track.coverUrl
     }
 
     /**

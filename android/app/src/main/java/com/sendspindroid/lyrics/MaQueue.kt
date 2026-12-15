@@ -27,8 +27,16 @@ data class MaQueueTrack(
     val album: String,
     val durationMs: Long,
     val mediaItem: JsonObject?,
-    /** Artwork URL the player can load directly, "" when the track has none. */
+    /** Artwork URL from the provider, "" when the track has none. */
     val coverUrl: String = "",
+    /**
+     * Music Assistant's own id for that artwork.
+     *
+     * Fetching `{base}/imageproxy/{id}` goes through the server, which is what
+     * makes a provider-hosted image load on a device that cannot reach the
+     * provider's CDN directly.
+     */
+    val coverProxyId: String = "",
     /** Whether Music Assistant already has this track in its favourites. */
     val favorite: Boolean = false
 ) {
@@ -114,11 +122,11 @@ internal fun JsonObject.toQueueTrack(index: Int): MaQueueTrack {
     // enough, and `metadata.images` is where a provider puts it when `image` is
     // null. A local-only image (`remotely_accessible` false) has no useful path
     // for this app, but it is still the best string available.
-    val cover = obj("image")?.string("path").orEmpty()
-        .ifBlank { media?.obj("image")?.string("path").orEmpty() }
-        .ifBlank {
-            media?.obj("metadata")?.array("images")?.firstOrNull()?.string("path").orEmpty()
-        }
+    val image = obj("image")
+        ?: media?.obj("image")
+        ?: media?.obj("metadata")?.array("images")?.firstOrNull()
+    val cover = image?.string("path").orEmpty()
+    val coverProxyId = image?.string("proxy_id").orEmpty()
     val favorite = (media?.get("favorite") as? JsonPrimitive)?.content?.toBooleanStrictOrNull() ?: false
     return MaQueueTrack(
         index = index,
@@ -130,6 +138,7 @@ internal fun JsonObject.toQueueTrack(index: Int): MaQueueTrack {
         durationMs = (durationSeconds * 1000L).coerceAtLeast(0L),
         mediaItem = media ?: this,
         coverUrl = cover,
+        coverProxyId = coverProxyId,
         favorite = favorite
     )
 }
