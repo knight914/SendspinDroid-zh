@@ -279,22 +279,40 @@ class LyricsQueueViewModel : ViewModel() {
             PlayMode.REPEAT_ONE -> PlayMode.SEQUENCE
         }
         runControl { service ->
+            // Each mode needs a different command, and a queue can accept one and
+            // refuse the other (Music Assistant's dynamic queues refuse repeat
+            // outright). Ask for what the mode actually requires; a refusal that
+            // does not affect the mode is not worth failing the tap over.
+            var refusal: MaRpcException? = null
             when (next) {
                 PlayMode.SHUFFLE -> {
-                    service.setShuffle(queue, true)
-                    service.setRepeat(queue, "off")
-                }
-                PlayMode.REPEAT_ONE -> {
-                    service.setShuffle(queue, false)
-                    service.setRepeat(queue, "one")
+                    refusal = attempt { service.setShuffle(queue, true) }
                 }
                 PlayMode.SEQUENCE -> {
-                    service.setShuffle(queue, false)
-                    service.setRepeat(queue, "off")
+                    refusal = attempt { service.setShuffle(queue, false) }
+                    attempt { service.setRepeat(queue, "off") }
                 }
+                PlayMode.REPEAT_ONE -> {
+                    attempt { service.setShuffle(queue, false) }
+                    refusal = attempt { service.setRepeat(queue, "one") }
+                }
+            }
+            if (refusal != null) {
+                throw MaRpcException(
+                    "Music Assistant 拒绝了这个队列的播放模式切换（动态队列不支持循环/随机）"
+                )
             }
             _state.update { it.copy(playMode = next) }
         }
+    }
+
+    /** Runs [block], returning the refusal instead of throwing it. */
+    private fun attempt(block: () -> Unit): MaRpcException? = try {
+        block()
+        null
+    } catch (e: MaRpcException) {
+        Log.w(TAG, "Play mode command refused", e)
+        e
     }
 
     /** Adds the current track to the favourites, or takes it out. */
