@@ -107,6 +107,16 @@ class LyricsQueueViewModel : ViewModel() {
 
         /** Process-wide, so reopening the sheet does not refetch a track's lyrics. */
         private val lyricsCache = HashMap<String, Lyrics>()
+
+        /**
+         * Favourites this panel has just written, keyed by track uri.
+         *
+         * Music Assistant does not refresh the `favorite` flag on a queue entry
+         * after `music/favorites/add_item`, so reading it back on the next poll
+         * would flip the heart off two seconds after the user turned it on. The
+         * write is what the user asked for; it wins until the app restarts.
+         */
+        private val favoriteOverrides = HashMap<String, Boolean>()
     }
 
     private val _state = MutableStateFlow(LyricsQueueUiState())
@@ -236,6 +246,8 @@ class LyricsQueueViewModel : ViewModel() {
             val current = currentTrack(service, queue)
                 ?: throw MaRpcException("Music Assistant has no current track")
             service.setFavorite(current, favorite)
+            synchronized(favoriteOverrides) { favoriteOverrides[current.uri] = favorite }
+            _state.update { it.copy(isFavorite = favorite) }
         }
     }
 
@@ -388,7 +400,7 @@ class LyricsQueueViewModel : ViewModel() {
                     trackTitle = track?.title.orEmpty(),
                     trackArtist = track?.artist.orEmpty(),
                     coverUrl = track?.let { coverUrlFor(settings, it) }.orEmpty(),
-                    isFavorite = track?.favorite == true,
+                    isFavorite = track?.let { isFavorite(it) } ?: false,
                     positionMs = snapshot.positionMs,
                     durationMs = snapshot.durationMs,
                     isPlaying = snapshot.isPlaying,
@@ -415,6 +427,10 @@ class LyricsQueueViewModel : ViewModel() {
             }
         }
     }
+
+    /** This track's favourite state: what the panel last wrote, else what the queue says. */
+    private fun isFavorite(track: MaQueueTrack): Boolean =
+        synchronized(favoriteOverrides) { favoriteOverrides[track.uri] } ?: track.favorite
 
     /**
      * Where the artwork can be loaded from.
