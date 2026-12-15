@@ -710,7 +710,7 @@ private fun NowPlayingLandscape(
                     modifier = Modifier.fillMaxWidth()
                 )
 
-                Spacer(modifier = Modifier.height(30.dp))
+                Spacer(modifier = Modifier.height(58.dp))
 
                 if (lyricsState != null) {
                     InlineLyrics(
