@@ -149,6 +149,10 @@ fun NowPlayingScreen(
     val pairingGestureRequested by viewModel.pairingGestureRequested.collectAsStateWithLifecycle()
     val lastPairingOutcome by PairedServers.lastOutcome.collectAsStateWithLifecycle()
 
+    // The lyric column is part of the main screen now, not of a sheet: the
+    // view model polls while this screen is on top and stops when it leaves.
+    val lyricsViewModel: LyricsQueueViewModel = viewModel()
+    val lyricsState by lyricsViewModel.state.collectAsStateWithLifecycle()
     // After the queue has been handed to another player this screen is that
     // player's remote: the track it is playing comes from Music Assistant, and
     // the buttons below address it instead of this device.
@@ -170,10 +174,6 @@ fun NowPlayingScreen(
     val shownDurationMs = if (remoteMode) lyricsState.durationMs else durationMs
     val shownIsPlaying = if (remoteMode) lyricsState.isPlaying else isPlaying
 
-    // The lyric column is part of the main screen now, not of a sheet: the
-    // view model polls while this screen is on top and stops when it leaves.
-    val lyricsViewModel: LyricsQueueViewModel = viewModel()
-    val lyricsState by lyricsViewModel.state.collectAsStateWithLifecycle()
     LaunchedEffect(Unit) { lyricsViewModel.start() }
     // What the speaker is playing decides which queue the words come from.
     LaunchedEffect(metadata.title) {
