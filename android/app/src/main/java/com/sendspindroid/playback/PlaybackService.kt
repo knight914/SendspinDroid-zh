@@ -1295,6 +1295,7 @@ class PlaybackService : MediaLibraryService() {
                 } else if (newState == PlaybackStateType.PLAYING) {
                     // Playing: resume playback if paused
                     Log.d(TAG, "State is playing - resuming audio and acquiring playback locks")
+                    takeOutputIfTheServerWantsToPlay()
                     sendSpinPlayer?.updatePlayWhenReadyFromServer(true)
                     engine.applyServerPlayback(newState)
                     acquirePlaybackLocks()
@@ -1343,6 +1344,7 @@ class PlaybackService : MediaLibraryService() {
                         PlaybackStateType.PLAYING -> {
                             // Playing: resume playback if paused
                             Log.d(TAG, "Playback playing - resuming audio and acquiring playback locks")
+                            takeOutputIfTheServerWantsToPlay()
                             sendSpinPlayer?.updatePlayWhenReadyFromServer(true)
                             engine.applyServerPlayback(newPlaybackState)
                             sendSpinPlayer?.setSyncAudioPlayer(engine.hostPlayer)
@@ -2557,6 +2559,23 @@ class PlaybackService : MediaLibraryService() {
      * Without this call, the car infotainment system doesn't know our app wants to
      * produce audio and won't route output to us.
      */
+    /**
+     * The server has asked this player to play, and another app is holding the
+     * output: take it back.
+     *
+     * This is the only place that can break the deadlock. A server-started
+     * stream is what carries a voice request, but the client reports
+     * `available: false` while another app holds the output - and the server
+     * does not start a stream to an unavailable client. Waiting for
+     * `stream/start` to take the focus therefore waits forever; the request to
+     * play is the signal that matters.
+     */
+    private fun takeOutputIfTheServerWantsToPlay() {
+        if (!otherAppHoldsOutput) return
+        Log.i(FOCUS_TAG, "server wants playback while another app owns the output - taking it back")
+        requestAudioFocus()
+    }
+
     private fun requestAudioFocus() {
         if (hasAudioFocus) return
 
