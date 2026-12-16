@@ -66,6 +66,7 @@ import com.sendspindroid.network.DefaultServerPinger
 import com.sendspindroid.ui.server.AddServerWizardActivity
 import com.sendspindroid.ui.server.UnifiedServerConnector
 import androidx.activity.viewModels
+import com.sendspindroid.lyrics.LyricsQueueViewModel
 import kotlinx.coroutines.flow.combine
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -732,6 +733,7 @@ class MainActivity : AppCompatActivity() {
     override fun onStart() {
         super.onStart()
         inForeground = true
+        lyricsViewModel.setScreenVisible(true)
         // Notify pinger of foreground state for adaptive intervals
         defaultServerPinger?.onForegroundChanged(true)
     }
@@ -743,6 +745,8 @@ class MainActivity : AppCompatActivity() {
 
     override fun onStop() {
         super.onStop()
+        // The lyric poll idles while the screen is not on screen.
+        lyricsViewModel.setScreenVisible(false)
         // Notify pinger of background state for adaptive intervals
         defaultServerPinger?.onForegroundChanged(false)
     }
@@ -758,6 +762,12 @@ class MainActivity : AppCompatActivity() {
     // startActivity because Android refuses background activity starts.
     private var inForeground = false
     private val uiHandler = Handler(Looper.getMainLooper())
+
+    /**
+     * The same instance the now-playing screen uses (`viewModel()` resolves to
+     * this activity's store), so lifecycle events can quiet the poll.
+     */
+    private val lyricsViewModel: LyricsQueueViewModel by viewModels()
     private var showRunnable: Runnable? = null
     private var homeRunnable: Runnable? = null
 

@@ -128,6 +128,12 @@ class LyricsQueueViewModel : ViewModel() {
         /** After a failure, wait longer, so a sleeping server is not hammered. */
         private const val ERROR_INTERVAL_MS = 5_000L
 
+        /** Paused playback changes nothing worth a fast poll. */
+        private const val PAUSED_INTERVAL_MS = 8_000L
+
+        /** While the screen is not visible the column is not on screen at all. */
+        private const val BACKGROUND_INTERVAL_MS = 20_000L
+
         /** Rows before the current one, so the playing track is not at the very top. */
         private const val ROWS_ABOVE_CURRENT = 5
 
@@ -150,6 +156,9 @@ class LyricsQueueViewModel : ViewModel() {
 
     private var pollJob: Job? = null
 
+    /** False while the now-playing screen is not visible. */
+    private var screenVisible = true
+
     /** The queue chosen on the first successful poll; resolved again only if it disappears. */
     private var queueId: String? = null
 
@@ -161,6 +170,11 @@ class LyricsQueueViewModel : ViewModel() {
      * so that name is what decides which queue this panel follows.
      */
     private var playingTitle: String? = null
+
+    /** The screen reports when it is actually on screen, so the poll can idle. */
+    fun setScreenVisible(visible: Boolean) {
+        screenVisible = visible
+    }
 
     /** Called by the now-playing screen whenever the track changes. */
     fun syncPlayingTitle(title: String) {
@@ -187,7 +201,11 @@ class LyricsQueueViewModel : ViewModel() {
             while (isActive) {
                 val wait = try {
                     refresh()
-                    REFRESH_INTERVAL_MS
+                    when {
+                        !screenVisible -> BACKGROUND_INTERVAL_MS
+                        _state.value.isPlaying -> REFRESH_INTERVAL_MS
+                        else -> PAUSED_INTERVAL_MS
+                    }
                 } catch (e: CancellationException) {
                     throw e
                 } catch (t: Throwable) {

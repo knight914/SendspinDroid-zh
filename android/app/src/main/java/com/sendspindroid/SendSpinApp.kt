@@ -5,6 +5,8 @@ import android.content.Context
 import androidx.appcompat.app.AppCompatDelegate
 import coil.ImageLoader
 import coil.ImageLoaderFactory
+import coil.disk.DiskCache
+import coil.memory.MemoryCache
 import coil.request.CachePolicy
 import com.google.android.material.color.DynamicColors
 import com.sendspindroid.diagnostics.Telemetry
@@ -53,6 +55,17 @@ class SendSpinApp : Application(), ImageLoaderFactory {
      */
     override fun newImageLoader(): ImageLoader {
         val builder = ImageLoader.Builder(this)
+            // A 2 GB speaker: the default 25% memory cache is too much of it,
+            // and artwork is decorative - a smaller cache only costs a refetch.
+            .memoryCache {
+                MemoryCache.Builder(this@SendSpinApp).maxSizePercent(0.12).build()
+            }
+            .diskCache {
+                DiskCache.Builder()
+                    .directory(this@SendSpinApp.cacheDir.resolve("image_cache"))
+                    .maxSizeBytes(96L * 1024 * 1024)
+                    .build()
+            }
 
         if (UserSettings.lowMemoryMode) {
             // Disable all caching to minimize memory footprint
