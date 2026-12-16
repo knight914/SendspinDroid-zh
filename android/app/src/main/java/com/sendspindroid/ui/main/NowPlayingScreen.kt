@@ -165,10 +165,12 @@ fun NowPlayingScreen(
     } else {
         metadata
     }
-    val shownArtwork = if (remoteMode && lyricsState.coverUrl.isNotBlank()) {
-        ArtworkSource.Url(lyricsState.coverUrl)
-    } else {
-        artworkSource
+    // The stream may carry no artwork at all (some providers send none), while
+    // the Music Assistant queue entry has one; use either, in that order.
+    val shownArtwork = when {
+        artworkSource != null -> artworkSource
+        lyricsState.coverUrl.isNotBlank() -> ArtworkSource.Url(lyricsState.coverUrl)
+        else -> null
     }
     val shownPositionMs = if (remoteMode) lyricsState.positionMs else positionMs
     val shownDurationMs = if (remoteMode) lyricsState.durationMs else durationMs
@@ -775,9 +777,13 @@ private fun NowPlayingLandscape(
                     }
                 }
 
-                // While driving another player its volume is the only volume
-                // that matters, and there is no other place to reach it.
-                if (remotePlayerName.isNotBlank()) {
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    // Volume for this device. It was dropped when matching the
+                    // reference layout, which has no slider - but a speaker with
+                    // no volume control is not usable from here.
                     VolumeSlider(
                         muted = muted,
                         onMuteToggle = onMuteToggle,
@@ -786,7 +792,7 @@ private fun NowPlayingLandscape(
                         enabled = controlsEnabled,
                         accentColor = accentColor
                     )
-                    Spacer(modifier = Modifier.height(10.dp))
+                    Spacer(modifier = Modifier.height(6.dp))
                 }
 
                 // Bare icons, at the foot of the column: the transport the
