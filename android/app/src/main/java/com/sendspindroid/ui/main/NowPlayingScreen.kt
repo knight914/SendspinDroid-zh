@@ -384,9 +384,12 @@ fun NowPlayingScreen(
 
             AlertDialog(
                 onDismissRequest = lyricsViewModel::dismissPlayerPicker,
-                containerColor = MaterialTheme.colorScheme.background,
-                titleContentColor = MaterialTheme.colorScheme.onSurface,
-                textContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                // The dialog's own theme is the app's light scheme even while
+                // the screen is dark, so the colours are given outright rather
+                // than borrowed from the theme.
+                containerColor = Color(0xFF23282A),
+                titleContentColor = Color(0xFFF2F5F4),
+                textContentColor = Color(0xFFB9C2BE),
                 title = {
                     Text(if (pickerMode == 0) "把音乐转到…" else "和哪台一起响…", fontSize = 22.sp)
                 },
