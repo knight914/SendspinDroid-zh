@@ -72,6 +72,11 @@ data class LyricsQueueUiState(
     val isFavorite: Boolean = false,
     /** What the queue does when this track ends; the button cycles through these. */
     val playMode: PlayMode = PlayMode.SEQUENCE,
+    /**
+     * The player this panel is now a remote control for, or null while the sound
+     * comes out of this device.
+     */
+    val remotePlayerId: String? = null,
     /** Players the queue can be handed to, filled when the picker opens. */
     val players: List<PlayerOption> = emptyList(),
     val playerPickerOpen: Boolean = false,
@@ -230,13 +235,21 @@ class LyricsQueueViewModel : ViewModel() {
 
     /** Play or pause the queue this panel is showing. */
     fun togglePlayPause() {
+        val remote = _state.value.remotePlayerId
         val queue = queueId ?: return
-        runControl { service -> service.playPause(queue) }
+        runControl { service ->
+            if (remote != null) service.remotePlayPause(remote) else service.playPause(queue)
+        }
     }
 
     /** Skips to the next entry, honouring the queue's shuffle and repeat. */
     fun skipNext() {
+        val remote = _state.value.remotePlayerId
         val queue = queueId ?: return
+        if (remote != null) {
+            runControl { service -> service.remoteNext(remote) }
+            return
+        }
         runControl { service ->
             // `next` is the honest command - it is what the queue's shuffle and
             // repeat apply to - but a provider that cannot start the following
@@ -253,7 +266,12 @@ class LyricsQueueViewModel : ViewModel() {
 
     /** Goes back one entry. */
     fun skipPrevious() {
+        val remote = _state.value.remotePlayerId
         val queue = queueId ?: return
+        if (remote != null) {
+            runControl { service -> service.remotePrevious(remote) }
+            return
+        }
         runControl { service ->
             try {
                 service.skipPrevious(queue)
@@ -342,8 +360,11 @@ class LyricsQueueViewModel : ViewModel() {
         _state.update { it.copy(playerPickerOpen = false) }
         runControl { service ->
             service.transferQueue(queue, targetId)
-            // The queue belongs to the other player now; let the next poll find it.
-            queueId = null
+            // The queue belongs to the other player now: this panel becomes its
+            // remote, so the buttons address that player and the poll follows
+            // its queue (a queue id is the player id in Music Assistant).
+            _state.update { it.copy(remotePlayerId = targetId) }
+            queueId = targetId
             lyricsKey = null
             rowsDirty = true
         }

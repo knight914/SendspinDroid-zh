@@ -149,6 +149,27 @@ fun NowPlayingScreen(
     val pairingGestureRequested by viewModel.pairingGestureRequested.collectAsStateWithLifecycle()
     val lastPairingOutcome by PairedServers.lastOutcome.collectAsStateWithLifecycle()
 
+    // After the queue has been handed to another player this screen is that
+    // player's remote: the track it is playing comes from Music Assistant, and
+    // the buttons below address it instead of this device.
+    val remoteMode = lyricsState.remotePlayerId != null
+    val shownMetadata = if (remoteMode) {
+        metadata.copy(
+            title = lyricsState.trackTitle.ifBlank { metadata.title },
+            artist = lyricsState.trackArtist.ifBlank { metadata.artist }
+        )
+    } else {
+        metadata
+    }
+    val shownArtwork = if (remoteMode && lyricsState.coverUrl.isNotBlank()) {
+        ArtworkSource.Url(lyricsState.coverUrl)
+    } else {
+        artworkSource
+    }
+    val shownPositionMs = if (remoteMode) lyricsState.positionMs else positionMs
+    val shownDurationMs = if (remoteMode) lyricsState.durationMs else durationMs
+    val shownIsPlaying = if (remoteMode) lyricsState.isPlaying else isPlaying
+
     // The lyric column is part of the main screen now, not of a sheet: the
     // view model polls while this screen is on top and stops when it leaves.
     val lyricsViewModel: LyricsQueueViewModel = viewModel()
@@ -285,28 +306,37 @@ fun NowPlayingScreen(
                     onPlayIndex = lyricsViewModel::playIndex,
                     onCyclePlayMode = lyricsViewModel::cyclePlayMode,
                     onOpenPlayerPicker = lyricsViewModel::openPlayerPicker,
-                    metadata = metadata,
+                    metadata = shownMetadata,
                     albumArtist = albumArtist,
-                    groupName = groupName,
-                    artworkSource = artworkSource,
-                    isBuffering = isBuffering,
-                    isPlaying = isPlaying,
-                    controlsEnabled = controlsEnabled,
+                    groupName = if (remoteMode) "" else groupName,
+                    artworkSource = shownArtwork,
+                    isBuffering = isBuffering && !remoteMode,
+                    isPlaying = shownIsPlaying,
+                    controlsEnabled = controlsEnabled || remoteMode,
                     volume = volume,
                     accentColor = accentColor,
-                    positionMs = positionMs,
-                    durationMs = durationMs,
+                    positionMs = shownPositionMs,
+                    durationMs = shownDurationMs,
                     positionUpdatedAt = positionUpdatedAt,
                     playbackSpeed = playbackSpeed,
-                    onPreviousClick = onPreviousClick,
-                    onPlayPauseClick = onPlayPauseClick,
-                    onNextClick = onNextClick,
+                    // In remote mode the transport goes to the other player.
+                    onPreviousClick = {
+                        if (remoteMode) lyricsViewModel.skipPrevious() else onPreviousClick()
+                    },
+                    onPlayPauseClick = {
+                        if (remoteMode) lyricsViewModel.togglePlayPause() else onPlayPauseClick()
+                    },
+                    onNextClick = {
+                        if (remoteMode) lyricsViewModel.skipNext() else onNextClick()
+                    },
                     onSwitchGroupClick = onSwitchGroupClick,
                     onVolumeChange = onVolumeChange,
                     muted = muted,
                     onMuteToggle = onMuteToggle,
-                    seekable = seekable && controlsEnabled,
-                    onSeek = onSeek,
+                    seekable = remoteMode || (seekable && controlsEnabled),
+                    onSeek = { position ->
+                        if (remoteMode) lyricsViewModel.seekTo(position) else onSeek(position)
+                    },
                     controlsFormFactor = controlsFormFactor,
                     compactHeight = compactHeight
                 )
@@ -352,6 +382,9 @@ fun NowPlayingScreen(
 
             AlertDialog(
                 onDismissRequest = lyricsViewModel::dismissPlayerPicker,
+                containerColor = MaterialTheme.colorScheme.surface,
+                titleContentColor = MaterialTheme.colorScheme.onSurface,
+                textContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
                 title = {
                     Text(if (pickerMode == 0) "把音乐转到…" else "和哪台一起响…", fontSize = 22.sp)
                 },

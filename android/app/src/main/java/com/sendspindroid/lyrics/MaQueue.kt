@@ -337,6 +337,35 @@ class MaQueueService(private val client: MaRpcClient) {
         )
     }
 
+    // Commands addressed to a player rather than to this device's queue: after
+    // the queue has been handed over, these are what a remote control sends.
+    fun remotePlayPause(playerId: String) {
+        client.call("players/cmd/play_pause", buildJsonObject { put("player_id", playerId) })
+    }
+
+    fun remoteNext(playerId: String) {
+        client.call("players/cmd/next", buildJsonObject { put("player_id", playerId) })
+    }
+
+    fun remotePrevious(playerId: String) {
+        client.call("players/cmd/previous", buildJsonObject { put("player_id", playerId) })
+    }
+
+    fun remoteSeek(playerId: String, positionMs: Long) {
+        client.call(
+            "players/cmd/seek",
+            buildJsonObject { put("player_id", playerId); put("position", positionMs / 1000L) }
+        )
+    }
+
+    /** `player_queues/seek`, for the queue this device owns. */
+    fun seekQueue(queueId: String, positionMs: Long) {
+        client.call(
+            "player_queues/seek",
+            buildJsonObject { put("queue_id", queueId); put("position", positionMs / 1000L) }
+        )
+    }
+
     /** `players/cmd/group`: plays [playerId] in step with [targetPlayer]. */
     fun groupPlayer(playerId: String, targetPlayer: String) {
         client.call(
