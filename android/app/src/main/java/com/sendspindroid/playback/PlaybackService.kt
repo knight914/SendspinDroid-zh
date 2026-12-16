@@ -140,6 +140,16 @@ class PlaybackService : MediaLibraryService() {
     private val engine = SendSpinEngine(
         listener = object : SendSpinEngine.Listener {
             override fun onStreamStarted() {
+                // A stream that the server starts is this house asking this
+                // speaker to play - a voice request through Music Assistant
+                // arrives exactly this way. That is a user request as far as the
+                // audio focus is concerned, so take the output back instead of
+                // reporting unavailable and letting Music Assistant drop the
+                // stream (which is silent: the timeline advances, nothing plays).
+                if (otherAppHoldsOutput) {
+                    Log.i(FOCUS_TAG, "stream started while another app owns the output - taking it back")
+                    requestAudioFocus()
+                }
                 // Acquire playback locks (CPU/WiFi) to prevent sleep during streaming
                 // The foreground service is already running (started on connect)
                 acquirePlaybackLocks()
