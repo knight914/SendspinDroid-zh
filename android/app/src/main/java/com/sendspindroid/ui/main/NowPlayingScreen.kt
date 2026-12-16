@@ -1182,14 +1182,16 @@ private fun InlineLyrics(
     state: LyricsQueueUiState,
     modifier: Modifier = Modifier
 ) {
-    val lines = state.lyrics.lines.map { it.text }
+    // Reading the whole state here would re-run this column on every poll (every
+    // position tick); the lyrics and the current line are what actually change.
+    val lines = remember(state.lyrics) { state.lyrics.lines.map { it.text } }
     val listState = rememberLazyListState()
     val density = LocalDensity.current
     val centreOffsetPx = with(density) { (-120).dp.roundToPx() }
 
     LaunchedEffect(state.currentLine) {
         if (state.currentLine in lines.indices) {
-            runCatching { listState.animateScrollToItem(state.currentLine, scrollOffset = centreOffsetPx) }
+            runCatching { listState.scrollToItem(state.currentLine, scrollOffset = centreOffsetPx) }
         }
     }
 
@@ -1223,7 +1225,7 @@ private fun InlineLyrics(
                 verticalArrangement = Arrangement.spacedBy(28.dp),
                 contentPadding = PaddingValues(top = 90.dp, bottom = 80.dp)
             ) {
-                items(count = lines.size) { index ->
+                items(count = lines.size, key = { it }) { index ->
                     val isCurrent = index == state.currentLine
                     Text(
                         text = lines[index],

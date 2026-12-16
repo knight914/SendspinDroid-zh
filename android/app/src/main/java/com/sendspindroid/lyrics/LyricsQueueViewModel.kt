@@ -116,8 +116,14 @@ class LyricsQueueViewModel : ViewModel() {
     companion object {
         private const val TAG = "LyricsQueueVM"
 
-        /** The panel's refresh interval; lyric lines move at this granularity. */
-        private const val REFRESH_INTERVAL_MS = 2_000L
+        /**
+         * How often the queue is polled.
+         *
+         * Three seconds rather than two: the line being sung changes at that
+         * order of magnitude, and on this hardware every poll re-renders the
+         * column, which is visible as stutter while scrolling.
+         */
+        private const val REFRESH_INTERVAL_MS = 3_000L
 
         /** After a failure, wait longer, so a sleeping server is not hammered. */
         private const val ERROR_INTERVAL_MS = 5_000L
