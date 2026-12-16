@@ -306,6 +306,8 @@ fun NowPlayingScreen(
                     onPlayIndex = lyricsViewModel::playIndex,
                     onCyclePlayMode = lyricsViewModel::cyclePlayMode,
                     onOpenPlayerPicker = lyricsViewModel::openPlayerPicker,
+                    remotePlayerName = lyricsState.remotePlayerName,
+                    onReclaim = lyricsViewModel::reclaimToThisDevice,
                     metadata = shownMetadata,
                     albumArtist = albumArtist,
                     groupName = if (remoteMode) "" else groupName,
@@ -382,7 +384,7 @@ fun NowPlayingScreen(
 
             AlertDialog(
                 onDismissRequest = lyricsViewModel::dismissPlayerPicker,
-                containerColor = MaterialTheme.colorScheme.surface,
+                containerColor = MaterialTheme.colorScheme.background,
                 titleContentColor = MaterialTheme.colorScheme.onSurface,
                 textContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
                 title = {
@@ -691,6 +693,8 @@ private fun NowPlayingLandscape(
     onPlayIndex: (Int) -> Unit = {},
     onCyclePlayMode: () -> Unit = {},
     onOpenPlayerPicker: () -> Unit = {},
+    remotePlayerName: String = "",
+    onReclaim: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     // The player on this device tints the whole screen with the artwork's colour,
@@ -768,6 +772,20 @@ private fun NowPlayingLandscape(
                     }
                 }
 
+                // While driving another player its volume is the only volume
+                // that matters, and there is no other place to reach it.
+                if (remotePlayerName.isNotBlank()) {
+                    VolumeSlider(
+                        muted = muted,
+                        onMuteToggle = onMuteToggle,
+                        volume = volume,
+                        onVolumeChange = onVolumeChange,
+                        enabled = controlsEnabled,
+                        accentColor = accentColor
+                    )
+                    Spacer(modifier = Modifier.height(10.dp))
+                }
+
                 // Bare icons, at the foot of the column: the transport the
                 // device's own player shows under the artwork. Discs behind them
                 // would read as buttons rather than as playback.
@@ -836,6 +854,38 @@ private fun NowPlayingLandscape(
                     // keeps the block from looking stretched.
                     .padding(top = 64.dp, end = 160.dp, bottom = 34.dp)
             ) {
+                // Say plainly when this screen is driving another player, and
+                // give a way back: otherwise the buttons look broken because
+                // nothing happens on this device.
+                if (remotePlayerName.isNotBlank()) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.16f))
+                            .padding(horizontal = 12.dp, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = "遥控中：$remotePlayerName",
+                            fontSize = 16.sp,
+                            color = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.weight(1f),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        Text(
+                            text = "收回本机",
+                            fontSize = 16.sp,
+                            color = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier
+                                .clickable(onClick = onReclaim)
+                                .padding(horizontal = 6.dp, vertical = 2.dp)
+                        )
+                    }
+                    Spacer(modifier = Modifier.height(12.dp))
+                }
+
                 // "Title - Artist", the line above the words on this device.
                 val notPlaying = stringResource(R.string.not_playing)
                 val titleLine = metadata.title.ifEmpty { notPlaying } +
@@ -1040,9 +1090,8 @@ private fun InlineQueue(
 ) {
     if (state.rows.isEmpty()) {
         Text(
-            text = stringResource(
-                if (state.rowsLoading) R.string.queue_loading else R.string.queue_empty
-            ),
+            text = if (state.rowsLoading) stringResource(R.string.queue_loading)
+            else "队列是空的 · 去 Music Assistant 里选几首歌",
             fontSize = 22.sp,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = modifier

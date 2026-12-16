@@ -77,6 +77,8 @@ data class LyricsQueueUiState(
      * comes out of this device.
      */
     val remotePlayerId: String? = null,
+    /** Display name of [remotePlayerId], so the screen can say what it is driving. */
+    val remotePlayerName: String = "",
     /** Players the queue can be handed to, filled when the picker opens. */
     val players: List<PlayerOption> = emptyList(),
     val playerPickerOpen: Boolean = false,
@@ -373,8 +375,33 @@ class LyricsQueueViewModel : ViewModel() {
             // The queue belongs to the other player now: this panel becomes its
             // remote, so the buttons address that player and the poll follows
             // its queue (a queue id is the player id in Music Assistant).
-            _state.update { it.copy(remotePlayerId = targetId) }
+            val name = _state.value.players.firstOrNull { it.id == targetId }?.name.orEmpty()
+            _state.update { it.copy(remotePlayerId = targetId, remotePlayerName = name) }
             queueId = targetId
+            lyricsKey = null
+            rowsDirty = true
+        }
+    }
+
+    /**
+     * Hands the queue back to this device and leaves remote mode.
+     *
+     * The player is found by the name this app registers with Music Assistant,
+     * which is what the queue was named after in the first place.
+     */
+    fun reclaimToThisDevice() {
+        runControl { service ->
+            val self = service.availablePlayers().firstOrNull {
+                it.second.contains(UserSettings.getPlayerName(), ignoreCase = true)
+            }
+            val target = _state.value.remotePlayerId
+            if (self != null && target != null && self.first != target) {
+                service.transferQueue(target, self.first)
+            }
+            _state.update {
+                it.copy(remotePlayerId = null, remotePlayerName = "")
+            }
+            queueId = null
             lyricsKey = null
             rowsDirty = true
         }
