@@ -288,6 +288,16 @@ class LyricsQueueViewModel : ViewModel() {
         return current + delta
     }
 
+    /** Jumps to [positionMs] in the track, addressed to whoever is playing it. */
+    fun seekTo(positionMs: Long) {
+        val remote = _state.value.remotePlayerId
+        val queue = queueId ?: return
+        runControl { service ->
+            if (remote != null) service.remoteSeek(remote, positionMs)
+            else service.seekQueue(queue, positionMs)
+        }
+    }
+
     /**
      * Steps the queue's continuation mode: in order, then shuffled, then one
      * track on repeat.
