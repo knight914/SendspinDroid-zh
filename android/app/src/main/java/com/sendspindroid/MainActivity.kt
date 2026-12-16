@@ -11,6 +11,9 @@ import android.content.SharedPreferences
 import androidx.preference.PreferenceManager
 import android.content.pm.PackageManager
 import android.content.res.Configuration
+import android.app.ActivityManager
+import android.os.Handler
+import android.os.Looper
 import android.os.Build
 import android.os.Bundle
 import android.os.SystemClock
@@ -728,14 +731,77 @@ class MainActivity : AppCompatActivity() {
 
     override fun onStart() {
         super.onStart()
+        inForeground = true
         // Notify pinger of foreground state for adaptive intervals
         defaultServerPinger?.onForegroundChanged(true)
+    }
+
+    override fun onPause() {
+        inForeground = false
+        super.onPause()
     }
 
     override fun onStop() {
         super.onStop()
         // Notify pinger of background state for adaptive intervals
         defaultServerPinger?.onForegroundChanged(false)
+    }
+
+    // ============================================================================
+    // Playback brings the player forward, pause sends it back to the launcher
+    // ============================================================================
+    //
+    // This device is a speaker: when the bridge starts a track from Music
+    // Assistant there is nothing to see on the screen unless this screen comes
+    // forward, and when playback stops the launcher is what belongs there.
+    // `moveTaskToFront` (with REORDER_TASKS) is used rather than
+    // startActivity because Android refuses background activity starts.
+    private var inForeground = false
+    private val uiHandler = Handler(Looper.getMainLooper())
+    private var showRunnable: Runnable? = null
+    private var homeRunnable: Runnable? = null
+
+    private fun applyPlaybackVisibility(isPlaying: Boolean) {
+        showRunnable?.let { uiHandler.removeCallbacks(it) }
+        homeRunnable?.let { uiHandler.removeCallbacks(it) }
+
+        if (isPlaying) {
+            if (inForeground) return
+            val show = Runnable { bringPlaybackToFront() }
+            showRunnable = show
+            uiHandler.postDelayed(show, 400)
+        } else {
+            if (!inForeground) return
+            val home = Runnable {
+                // A track change reports "not playing" for a moment; only a
+                // pause that actually holds sends the screen back.
+                if (mediaController?.isPlaying == true) return@Runnable
+                moveTaskToBack(true)
+            }
+            homeRunnable = home
+            uiHandler.postDelayed(home, 1200)
+        }
+    }
+
+    private fun bringPlaybackToFront() {
+        if (inForeground) return
+        try {
+            val am = getSystemService(ActivityManager::class.java)
+            am.moveTaskToFront(taskId, 0)
+            Log.d(TAG, "Playback started: player task brought forward")
+            return
+        } catch (e: Exception) {
+            Log.w(TAG, "moveTaskToFront refused: ${e.message}")
+        }
+        try {
+            startActivity(
+                Intent(this, MainActivity::class.java).addFlags(
+                    Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_REORDER_TO_FRONT
+                )
+            )
+        } catch (t: Throwable) {
+            Log.w(TAG, "Cannot show the player from the background", t)
+        }
     }
 
     /**
@@ -1384,6 +1450,7 @@ class MainActivity : AppCompatActivity() {
                 viewModel.updatePlaybackState(isPlaying, viewModel.playbackState.value)
 
                 updateKeepScreenOn(isPlaying)
+                applyPlaybackVisibility(isPlaying)
             }
         }
 

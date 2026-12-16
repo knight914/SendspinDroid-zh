@@ -17,6 +17,10 @@
          Used by: WebSocket client, HTTP requests, audio streaming -->
     <uses-permission android:name="android.permission.INTERNET" />
 
+    <!-- Brings the player forward when playback starts; without it Android
+         refuses a background activity start. -->
+    <uses-permission android:name="android.permission.REORDER_TASKS" />
+
     <!-- ACCESS_NETWORK_STATE: Query network connectivity status
          Permission level: Normal (auto-granted)
          Used by: Check if WiFi/cellular is available before attempting connection
