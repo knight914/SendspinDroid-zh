@@ -28,6 +28,9 @@ import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -341,33 +344,68 @@ fun NowPlayingScreen(
         // Which player to hand the queue to. A list beats guessing: the tap used
         // to send the music to whichever player came back first.
         if (lyricsState.playerPickerOpen) {
+            // Two different intentions, two different modes: "play it over
+            // there" leaves this device silent, "play it there too" keeps both
+            // going. Mixing them behind one ambiguous list is what made the
+            // first version of this dialog hard to use.
+            var pickerMode by remember { mutableStateOf(0) }
+
             AlertDialog(
                 onDismissRequest = lyricsViewModel::dismissPlayerPicker,
-                title = { Text("把音乐转到", fontSize = 22.sp) },
+                title = {
+                    Text(if (pickerMode == 0) "把音乐转到…" else "和哪台一起响…", fontSize = 22.sp)
+                },
                 text = {
                     Column {
-                        Text("点名字：把这套音乐转过去", fontSize = 15.sp)
-                        Text("点「并组」：让它和当前设备一起响", fontSize = 15.sp)
-                        Spacer(modifier = Modifier.height(8.dp))
+                        SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
+                            SegmentedButton(
+                                shape = SegmentedButtonDefaults.itemShape(index = 0, count = 2),
+                                onClick = { pickerMode = 0 },
+                                selected = pickerMode == 0
+                            ) { Text("转到这台", fontSize = 15.sp) }
+                            SegmentedButton(
+                                shape = SegmentedButtonDefaults.itemShape(index = 1, count = 2),
+                                onClick = { pickerMode = 1 },
+                                selected = pickerMode == 1
+                            ) { Text("并组同响", fontSize = 15.sp) }
+                        }
+
+                        Spacer(modifier = Modifier.height(12.dp))
+
+                        Text(
+                            text = if (pickerMode == 0) "音乐只在这台响，当前设备停"
+                            else "两台同时响，音量各自独立",
+                            fontSize = 14.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+
+                        Spacer(modifier = Modifier.height(6.dp))
+
                         if (lyricsState.players.isEmpty()) {
                             Text("没有其它可用的播放器", fontSize = 18.sp)
                         }
                         lyricsState.players.forEach { player ->
                             Row(
-                                modifier = Modifier.fillMaxWidth(),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clip(RoundedCornerShape(10.dp))
+                                    .clickable {
+                                        if (pickerMode == 0) lyricsViewModel.transferTo(player.id)
+                                        else lyricsViewModel.groupWith(player.id)
+                                    }
+                                    .padding(horizontal = 8.dp, vertical = 14.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Text(
                                     text = player.name,
                                     fontSize = 20.sp,
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .clickable { lyricsViewModel.transferTo(player.id) }
-                                        .padding(vertical = 14.dp)
+                                    modifier = Modifier.weight(1f)
                                 )
-                                TextButton(onClick = { lyricsViewModel.groupWith(player.id) }) {
-                                    Text("并组", fontSize = 16.sp)
-                                }
+                                Text(
+                                    text = if (pickerMode == 0) "转过去 ›" else "＋ 加入",
+                                    fontSize = 16.sp,
+                                    color = MaterialTheme.colorScheme.primary
+                                )
                             }
                         }
                     }
@@ -377,11 +415,13 @@ fun NowPlayingScreen(
                         Text("关闭")
                     }
                 },
-                dismissButton = {
-                    TextButton(onClick = lyricsViewModel::ungroupCurrent) {
-                        Text("解散当前组", fontSize = 15.sp)
+                dismissButton = if (pickerMode == 1) {
+                    {
+                        TextButton(onClick = lyricsViewModel::ungroupCurrent) {
+                            Text("解散当前组", fontSize = 15.sp)
+                        }
                     }
-                }
+                } else null
             )
         }
 
