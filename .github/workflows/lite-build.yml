@@ -1,6 +1,8 @@
 name: Sendspin Lite APK
 
 on:
+  push:
+    branches: ['feat/lite']
   workflow_dispatch:
 
 permissions:
