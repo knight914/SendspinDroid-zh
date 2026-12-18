@@ -14,7 +14,7 @@ import com.sendspindroid.playback.SendSpinEngine
 import com.sendspindroid.sendspin.SendSpin
 import com.sendspindroid.sendspin.SendspinTimeFilter
 import com.sendspindroid.sendspin.SyncAudioPlayer
-import com.sendspindroid.model.PlaybackState as SyncPlaybackState
+import com.sendspindroid.sendspin.PlaybackState as SyncPlaybackState
 import com.sendspindroid.sendspin.protocol.TrackMetadata
 import com.sendspindroid.model.PlaybackStateType
 
