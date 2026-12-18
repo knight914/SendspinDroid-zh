@@ -26,4 +26,4 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "SendSpinDroid"
-include(":app", ":player", ":shared", ":conformance-client")
+include(":app", ":player", ":shared", ":conformance-client", ":lite")

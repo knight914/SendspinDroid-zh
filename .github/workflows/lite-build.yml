@@ -1,0 +1,64 @@
+name: Sendspin Lite APK
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: ''
+      - name: Install Android platforms
+        shell: bash
+        run: |
+          set -euo pipefail
+          sdkmanager 'platforms;android-36' 'build-tools;36.0.0'
+      - name: Restore debug key
+        env:
+          ZH_KEYSTORE: ${{ secrets.ZH_DEBUG_KEYSTORE_BASE64 }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -n "$ZH_KEYSTORE" || { echo 'missing keystore secret'; exit 1; }
+          mkdir -p "$HOME/.android"
+          umask 077
+          printf '%s' "$ZH_KEYSTORE" | base64 --decode > "$HOME/.android/debug.keystore"
+      - name: Build lite APK
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew :lite:assembleDebug --no-daemon --max-workers=2 --console=plain \
+            -Pandroid.injected.signing.store.file="$HOME/.android/debug.keystore" \
+            -Pandroid.injected.signing.store.password=android \
+            -Pandroid.injected.signing.key.alias=androiddebugkey \
+            -Pandroid.injected.signing.key.password=android
+      - name: Collect artifact
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p artifact
+          APK=artifact/sendspin-lite-debug.apk
+          cp android/lite/build/outputs/apk/debug/lite-debug.apk "$APK"
+          TOOLS="$ANDROID_HOME/build-tools/36.0.0"
+          "$TOOLS/apksigner" verify --verbose "$APK" | tee artifact/signature.txt
+          ls -l "$APK" | tee artifact/size.txt
+          (cd artifact && sha256sum *.apk > SHA256SUMS && cat SHA256SUMS)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sendspin-lite-debug
+          path: artifact/
+          if-no-files-found: error
+          retention-days: 30
