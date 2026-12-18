@@ -6,7 +6,9 @@ import android.app.NotificationManager
 import android.app.Service
 import android.content.Intent
 import android.os.Build
+import android.os.Handler
 import android.os.IBinder
+import android.os.Looper
 import android.util.Log
 import com.sendspindroid.AppSendSpinHost
 import com.sendspindroid.UserSettings
@@ -27,6 +29,13 @@ class LiteService : Service() {
     private lateinit var config: LiteConfig
     private var client: SendSpin? = null
     private lateinit var engine: SendSpinEngine
+    private val handler = Handler(Looper.getMainLooper())
+    private val stateTick = object : Runnable {
+        override fun run() {
+            runCatching { client?.sendClientStateSnapshot() }
+            handler.postDelayed(this, STATE_INTERVAL_MS)
+        }
+    }
 
     private val engineListener = object : SendSpinEngine.Listener {
         override fun onStreamStarted() {
@@ -35,7 +44,9 @@ class LiteService : Service() {
 
         override fun onPlayerChanged(player: SyncAudioPlayer?) {}
 
-        override fun onPlayerStateChanged(state: SyncPlaybackState) {}
+        override fun onPlayerStateChanged(state: SyncPlaybackState) {
+            runCatching { client?.sendClientStateSnapshot() }
+        }
     }
 
     override fun onCreate() {
@@ -69,6 +80,8 @@ class LiteService : Service() {
         engine.client = c
         client = c
         c.connect(address)
+        handler.removeCallbacks(stateTick)
+        handler.postDelayed(stateTick, STATE_INTERVAL_MS)
         updateNotification("已连接 $address")
     }
 
@@ -118,6 +131,7 @@ class LiteService : Service() {
     }
 
     override fun onDestroy() {
+        handler.removeCallbacks(stateTick)
         runCatching { client?.disconnect() }
         client = null
         super.onDestroy()
@@ -157,5 +171,6 @@ class LiteService : Service() {
         private const val CHANNEL_ID = "sendspin_lite"
         private const val NOTIFICATION_ID = 1001
         private const val SENDSPIN_PORT = 8927
+        private const val STATE_INTERVAL_MS = 2000L
     }
 }
