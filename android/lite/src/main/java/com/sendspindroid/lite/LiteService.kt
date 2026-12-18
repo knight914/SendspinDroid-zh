@@ -14,10 +14,9 @@ import com.sendspindroid.playback.SendSpinEngine
 import com.sendspindroid.sendspin.SendSpin
 import com.sendspindroid.sendspin.SendspinTimeFilter
 import com.sendspindroid.sendspin.SyncAudioPlayer
-import com.sendspindroid.sendspin.TrackMetadata
-import com.sendspindroid.sendspin.playback.PlaybackState as SyncPlaybackState
+import com.sendspindroid.model.PlaybackState as SyncPlaybackState
+import com.sendspindroid.sendspin.protocol.TrackMetadata
 import com.sendspindroid.model.PlaybackStateType
-import com.sendspindroid.sendspin.audio.SyncAudioPlayerCallback
 
 /**
  * Headless Sendspin client: connects to the Music Assistant Sendspin server,
