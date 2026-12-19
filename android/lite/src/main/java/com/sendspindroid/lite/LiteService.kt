@@ -51,6 +51,14 @@ class LiteService : Service() {
 
     override fun onCreate() {
         super.onCreate()
+        // Must be the FIRST thing after super.onCreate(): the system kills a
+        // startForegroundService() caller that has not reached startForeground()
+        // within a few seconds (RemoteServiceException: "did not then call
+        // Service.startForeground()"). Doing it first means boot-time starts
+        // work without opening MainActivity, and a slow or throwing
+        // UserSettings.initialize() can no longer take the service down.
+        createChannel()
+        startForeground(NOTIFICATION_ID, buildNotification("待连接"))
         config = LiteConfig(this)
         UserSettings.initialize(applicationContext)
         engine = SendSpinEngine(
@@ -58,8 +66,6 @@ class LiteService : Service() {
             lowMemoryMode = { true },
             playerMuted = { false },
         )
-        createChannel()
-        startForeground(NOTIFICATION_ID, buildNotification("待连接"))
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
